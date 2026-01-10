@@ -27,6 +27,13 @@
   color: black;
 }
 
+.legacyDate {
+  text-align: left;
+  align-self: flex-start;
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
 .songTitle {
   text-align: left;
   align-self: flex-start;
