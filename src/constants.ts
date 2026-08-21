@@ -300,6 +300,11 @@ export const SUPPORT_EMAIL = "epicdle.game@gmail.com";
 
 export const RESET_HOUR_UTC = 7;
 
+/**
+ * Seed salt for instrumental mode to differentiate song selection from classic mode
+ */
+export const INSTRUMENTAL_SEED_SALT = "-instrumental";
+
 export const GAME_URL = "https://epicdle.com";
 
 export const CLASSIC_GAME_API_BASE_ENDPOINT = "/api/game";

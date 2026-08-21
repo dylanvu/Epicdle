@@ -56,6 +56,14 @@ export default function DisclaimerModal({
           </Anchor>
         </Text>
 
+        <Title order={5}>Supporters</Title>
+        <Text>Thank you so so much for supporting me!</Text>
+        <List>
+          <List.Item>
+            Emily L.
+          </List.Item>
+        </List>
+
         <Title order={5}>Music</Title>
         <Text>Jorge Rivera-Herrans, Winion Entertainment LLC</Text>
         <List>

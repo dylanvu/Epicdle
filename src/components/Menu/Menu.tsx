@@ -68,8 +68,8 @@ export default function Menu() {
         leftSection={<IconBook />}
         // disabled
       >
-        {/* Legacy (Past Epicdles) */}
-        Legacy (Coming Soon!)
+        Legacy (Past Epicdles)
+        {/* Legacy (Coming Soon!) */}
       </Button>
       <Button
         size="lg"

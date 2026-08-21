@@ -9,14 +9,16 @@ import { ValidAPIBaseEndpoint } from "@/constants";
 export default function useDailySnippet({
   setGameState,
   base_endpoint,
+  isLegacy = false,
 }: {
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacy?: boolean;
 }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    getDailySnippet(base_endpoint)
+    getDailySnippet(base_endpoint, isLegacy)
       .then((blob) => {
         if (blob) {
           setAudioUrl(URL.createObjectURL(blob));

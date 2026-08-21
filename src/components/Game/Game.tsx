@@ -99,7 +99,7 @@ export default function Game({
 
   const { logEvent } = useFirebaseAnalytics();
 
-  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint });
+  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint, isLegacy: isLegacyMode });
 
   let isInstrumentalMode = false;
   if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
@@ -324,7 +324,7 @@ export default function Game({
     let isCorrect: boolean = false;
     let checkAnswerResult: ICheckAnswerResult | null = null;
     try {
-      checkAnswerResult = await checkAnswer(selectedSong.name, base_endpoint);
+      checkAnswerResult = await checkAnswer(selectedSong.name, base_endpoint, isLegacyMode);
       isCorrect = checkAnswerResult.correct;
     } catch (err) {
       console.error("Error checking answer:", err);
