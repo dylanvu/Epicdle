@@ -9,10 +9,8 @@ import { IYouTubeVideo, Song } from "@/interfaces/interfaces";
 import ModalThanks from "../ModalThanks";
 import SongLyrics from "../SongLyrics";
 import ModalGif from "../ModalGif/ModalGif";
-import {
-  INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
-  ValidAPIBaseEndpoint,
-} from "@/constants";
+import { GameMode } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
 
 function timestampToSeconds(timestamp: string): number {
   const parts = timestamp.split(":").map(Number);
@@ -64,14 +62,14 @@ export default function WinModal({
   modalHandler,
   guesses,
   YouTubeVideo,
-  base_endpoint,
+  mode,
   isLegacyMode,
 }: {
   openState: boolean;
   modalHandler: UseDisclosureHandlers;
   guesses: Song[];
   YouTubeVideo: IYouTubeVideo | null;
-  base_endpoint: ValidAPIBaseEndpoint;
+  mode: GameMode;
   isLegacyMode: boolean;
 }) {
   const playButtonSound = useButtonSound();
@@ -80,10 +78,7 @@ export default function WinModal({
     songTime = timestampToSeconds(YouTubeVideo.startTimeStamp);
   }
 
-  let isLegendary = false;
-  if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
-    isLegendary = true;
-  }
+  const { win } = MODE_FLAVOR[mode.id];
 
   return (
     <Modal
@@ -96,35 +91,8 @@ export default function WinModal({
       className={styles.game}
       lockScroll={false}
     >
-      <ModalGif
-        fileName={isLegendary ? "LegendaryWin" : "WarriorOfTheMind"}
-        alt={
-          isLegendary
-            ? "Telemachus slaying suitors"
-            : "Warrior of the Mind Animatic"
-        }
-      />
-      <SongLyrics>
-        {isLegendary ? (
-          <>
-            <Text>
-              You came{" "}
-              <Text fw={700} span>
-                prepared
-              </Text>
-              !
-            </Text>
-          </>
-        ) : (
-          <Text>
-            You are a{" "}
-            <Text fw={700} span>
-              warrior of the mind
-            </Text>
-            !
-          </Text>
-        )}
-      </SongLyrics>
+      <ModalGif fileName={win.gif.fileName} alt={win.gif.alt} />
+      <SongLyrics>{win.lyrics}</SongLyrics>
       <Text mt="lg" mb="lg">
         You guessed {isLegacyMode ? "this day's" : "today's"} song!
       </Text>
@@ -140,7 +108,7 @@ export default function WinModal({
         </div>
       )}
       <ModalThanks isLegacyMode={isLegacyMode} />
-      <ShareButton guesses={guesses} win={true} base_endpoint={base_endpoint} isLegacyMode={isLegacyMode} />
+      <ShareButton guesses={guesses} win={true} mode={mode} isLegacyMode={isLegacyMode} />
       <Button
         onClick={() => {
           modalHandler.close();

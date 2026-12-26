@@ -3,17 +3,24 @@ import { S3 } from "@/app/api/cloudflare";
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getYearMonthDay } from "@/util/time";
 import { createSnippetKey } from "../util";
+import { GameMode } from "@/config/modes";
 
-interface ModeCheckResult {
+export interface ModeCheckResult {
   firestoreExists: boolean;
   r2Exists: boolean;
   allGood: boolean;
 }
 
 interface VerificationResult {
-  normalMode: ModeCheckResult;
-  instrumentalMode: ModeCheckResult;
+  /** Keyed by mode id */
+  checks: Record<string, ModeCheckResult>;
   recoveryNeeded: boolean;
+}
+
+export interface RecoveryResult {
+  success: boolean;
+  executionId?: string;
+  error?: string;
 }
 
 /**
@@ -94,43 +101,30 @@ async function checkModeData(
 }
 
 /**
- * Verify that tomorrow's data exists for both normal and instrumental modes
+ * Verify that tomorrow's data exists for every mode
  */
-export async function verifyTomorrowData(
-  normalModeCollection: string,
-  instrumentalModeCollection: string
-): Promise<VerificationResult> {
+export async function verifyTomorrowData(modes: GameMode[]): Promise<VerificationResult> {
   const now = new Date();
   const tomorrow = new Date(now);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
   console.log(`[VERIFY] Checking data for tomorrow: ${getYearMonthDay(tomorrow)}`);
 
-  const normalMode = await checkModeData(tomorrow, normalModeCollection);
-  const instrumentalMode = await checkModeData(tomorrow, instrumentalModeCollection);
+  const checks: Record<string, ModeCheckResult> = {};
+  for (const mode of modes) {
+    checks[mode.id] = await checkModeData(tomorrow, mode.collection);
+  }
 
-  const recoveryNeeded = !normalMode.allGood || !instrumentalMode.allGood;
-
-  return {
-    normalMode,
-    instrumentalMode,
-    recoveryNeeded,
-  };
+  return { checks, recoveryNeeded: Object.values(checks).some((check) => !check.allGood) };
 }
 
 interface VerificationLog {
   timestamp: Date;
   targetDate: string;
-  checks: {
-    normalMode: ModeCheckResult;
-    instrumentalMode: ModeCheckResult;
-  };
+  checks: Record<string, ModeCheckResult>;
   recoveryNeeded: boolean;
   recoveryAttempted: boolean;
-  recoveryResults?: {
-    normalMode: { success: boolean; executionId?: string; error?: string };
-    instrumentalMode: { success: boolean; executionId?: string; error?: string };
-  };
+  recoveryResults?: Record<string, RecoveryResult>;
   totalDurationMs: number;
 }
 
@@ -163,10 +157,7 @@ export function createVerificationLog(
   return {
     timestamp: new Date(),
     targetDate,
-    checks: {
-      normalMode: checks.normalMode,
-      instrumentalMode: checks.instrumentalMode,
-    },
+    checks: checks.checks,
     recoveryNeeded: checks.recoveryNeeded,
     recoveryAttempted: false,
   };

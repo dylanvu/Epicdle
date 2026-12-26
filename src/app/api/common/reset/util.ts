@@ -129,7 +129,7 @@ export async function createAudioSnippet(
   const safeAudioFileName = audioFileNameForStorage.replace(/\s+/g, "_");
   const tempAudioFilePath = path.join(
     tmpDir,
-    `gcs-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
+    `gcs-${database_collection_name}-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
   );
 
   try {
@@ -386,7 +386,7 @@ export async function createAudioSnippet(
   // Write snippet to temp file (so existing code expecting a path keeps working)
   const snippetOutputPath = path.join(
     tmpDir,
-    `snippet-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
+    `snippet-${database_collection_name}-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
   );
 
   try {

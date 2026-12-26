@@ -3,6 +3,7 @@ import { getDailyKey, getYearMonthDay } from "@/util/time";
 import { NextRequest, NextResponse } from "next/server";
 import { firestore } from "@/app/api/firebase";
 import { LEGACY_DATE_REJECTED_MESSAGE, parseLegacyDate } from "../legacyDate";
+import { GameMode } from "@/config/modes";
 
 async function getGameAnswerDataFromDatabase(database_collection_name: string, answerKey: string) {
   console.log("Getting answer for ", answerKey);
@@ -20,10 +21,11 @@ async function getGameAnswerDataFromDatabase(database_collection_name: string, a
 
 export async function getGameAnswer(
   req: NextRequest,
-  database_collection_name: string
+  mode: GameMode
 ): Promise<NextResponse<IGetAnswerResult>> {
+  const database_collection_name = mode.collection;
   const dateParam = req.nextUrl.searchParams.get("date");
-  const legacyDate = dateParam && parseLegacyDate(dateParam, database_collection_name);
+  const legacyDate = dateParam && parseLegacyDate(dateParam, mode);
   if (dateParam && !legacyDate) {
     return NextResponse.json(
       { message: LEGACY_DATE_REJECTED_MESSAGE, song: "", correct: false, startTimeStamp: "", endTimeStamp: "" },
@@ -69,8 +71,9 @@ export async function getGameAnswer(
  */
 export async function checkGameAnswer(
   req: NextRequest,
-  database_collection_name: string
+  mode: GameMode
 ): Promise<NextResponse<ICheckAnswerResult>> {
+  const database_collection_name = mode.collection;
   const reqJSON = await req.json();
   console.log("Request body:", reqJSON);
   if (!reqJSON.answer || !reqJSON.answer.length) {
@@ -85,7 +88,7 @@ export async function checkGameAnswer(
     );
   }
 
-  const legacyDate = reqJSON.date && parseLegacyDate(reqJSON.date, database_collection_name);
+  const legacyDate = reqJSON.date && parseLegacyDate(reqJSON.date, mode);
   if (reqJSON.date && !legacyDate) {
     return NextResponse.json(
       { message: LEGACY_DATE_REJECTED_MESSAGE, correct: false, startTimeStamp: "", endTimeStamp: "" },

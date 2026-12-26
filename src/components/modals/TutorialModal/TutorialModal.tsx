@@ -14,16 +14,19 @@ import {
   IconPlayerPlayFilled,
 } from "@tabler/icons-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { GameMode } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
 
 export default function TutorialModal({
   openState,
   modalHandler,
-  isLegendary,
+  mode,
 }: {
   openState: boolean;
   modalHandler: UseDisclosureHandlers;
-  isLegendary: boolean;
+  mode: GameMode;
 }) {
+  const { tutorial } = MODE_FLAVOR[mode.id];
   const playButtonSound = useButtonSound();
   const isMobile = useIsMobile();
   return (
@@ -38,39 +41,8 @@ export default function TutorialModal({
       lockScroll={false}
     >
       <Stack gap="xs">
-        <ModalGif
-          fileName={isLegendary ? "Legend" : "Boar"}
-          alt={
-            isLegendary
-              ? "Legendary - Telemachus Animatic"
-              : "Warrior of the Mind Animatic - Boar Scene"
-          }
-        />
-
-        <SongLyrics>
-          {isLegendary ? (
-            <>
-              <Text>Give me rhythms and a drumbeat</Text>
-              <Text>Give me tempos and a motif</Text>
-              <Text>Without the lyrics, songs are scary</Text>
-              <Text>But I wanna be legendary!</Text>
-            </>
-          ) : (
-            <>
-              <Text>You have a challenge, a test of skill</Text>
-              <Text>A song to name that will assess your will</Text>
-              <Text>
-                There are
-                <Text fw={700} span>
-                  {" "}
-                  {MAX_GUESSES.toString()} tries{" "}
-                </Text>
-                to reach win's thrill
-              </Text>
-              <Text>A mistold guess allows the song to fill</Text>
-            </>
-          )}
-        </SongLyrics>
+        <ModalGif fileName={tutorial.gif.fileName} alt={tutorial.gif.alt} />
+        <SongLyrics>{tutorial.lyrics}</SongLyrics>
         <List type="ordered" mt="md">
           <List.Item>
             <Text>

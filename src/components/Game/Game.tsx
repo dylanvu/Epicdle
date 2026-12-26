@@ -21,15 +21,11 @@ import {
 } from "@/interfaces/interfaces";
 import AudioSlider from "@/components/AudioSlider/AudioSlider";
 
-import {
-  INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
-  LEGACY_ANNOUNCEMENT_END_DATE,
-  MAX_GUESSES,
-  ValidAPIBaseEndpoint,
-} from "@/constants";
+import { LEGACY_ANNOUNCEMENT_END_DATE, MAX_GUESSES } from "@/constants";
+import { ModeId, MODES } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
 import {
   LEGACY_TOP_GRADIENT_COLOR,
-  LEGENDARY_BOTTOM_GRADIENT_COLOR,
   LEGENDARY_TOP_GRADIENT_COLOR,
   PRIMARY_COLOR,
   WIN_COLOR,
@@ -67,11 +63,11 @@ import Link from 'next/link'
 const WIN_LOSS_TIMEOUT = 800;
 
 export default function Game({
-  base_endpoint,
+  modeId,
   isLegacyMode = false,
   legacyDate
 }: {
-  base_endpoint: ValidAPIBaseEndpoint;
+  modeId: ModeId;
   isLegacyMode?: boolean;
   legacyDate?: string;
 }) {
@@ -100,12 +96,10 @@ export default function Game({
 
   const { logEvent } = useFirebaseAnalytics();
 
-  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint, isLegacy: isLegacyMode });
+  const mode = MODES[modeId];
+  const { color: modeColor, titleTag } = MODE_FLAVOR[modeId];
 
-  let isInstrumentalMode = false;
-  if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
-    isInstrumentalMode = true;
-  }
+  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint: mode.apiBase, isLegacy: isLegacyMode });
 
   useEffect(() => {
     guessesCountRef.current = guesses.length;
@@ -115,22 +109,22 @@ export default function Game({
     logEvent("page_view");
 
     // Configure gradient based on mode combinations
-    // isLegacy adds gold on top-left, isInstrumentalMode adds red on bottom-right
+    // isLegacy adds gold on top-left, the mode's color (e.g. Legend's red) adds bottom-right
     const root = document.documentElement;
     const body = document.body;
     
     let nextGradient: string | null = null;
     
-    if (isLegacyMode && isInstrumentalMode) {
-      // Both flags: 3-stop gradient (gold → dark → red)
-      // Red transition zone (55% to 98% = 43%) matches standalone instrumental (2% to 45% = 43%)
-      nextGradient = `linear-gradient(to bottom right, ${LEGACY_TOP_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 55%, ${LEGENDARY_BOTTOM_GRADIENT_COLOR} 98%)`;
+    if (isLegacyMode && modeColor) {
+      // Both: 3-stop gradient (gold → dark → mode color)
+      // Color transition zone (55% to 98% = 43%) matches the mode-only gradient (2% to 45% = 43%)
+      nextGradient = `linear-gradient(to bottom right, ${LEGACY_TOP_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 55%, ${modeColor} 98%)`;
     } else if (isLegacyMode) {
       // Legacy only: 2-stop gradient (gold → dark)
       nextGradient = `linear-gradient(to bottom right, ${LEGACY_TOP_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
-    } else if (isInstrumentalMode) {
-      // Instrumental only: 2-stop gradient (dark → red)
-      nextGradient = `linear-gradient(to top left, ${LEGENDARY_BOTTOM_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
+    } else if (modeColor) {
+      // Mode color only: 2-stop gradient (dark → mode color)
+      nextGradient = `linear-gradient(to top left, ${modeColor} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
     }
     
     if (nextGradient) {
@@ -153,7 +147,7 @@ export default function Game({
     }
 
     return () => {
-      if (isLegacyMode || isInstrumentalMode) {
+      if (nextGradient) {
         // remove on unmount (fades out)
         document.body.classList.remove("gradient-active");
       }
@@ -327,7 +321,7 @@ export default function Game({
     let isCorrect: boolean = false;
     let checkAnswerResult: ICheckAnswerResult | null = null;
     try {
-      checkAnswerResult = await checkAnswer(selectedSong.name, base_endpoint, isLegacyMode);
+      checkAnswerResult = await checkAnswer(selectedSong.name, mode.apiBase, isLegacyMode);
       isCorrect = checkAnswerResult.correct;
     } catch (err) {
       console.error("Error checking answer:", err);
@@ -450,14 +444,14 @@ export default function Game({
             <Center>
               <div className={styles.titleContainer}>
                 <EpicdleTitle />
-                {isInstrumentalMode ? (
+                {titleTag ? (
                   <Text
                     className={styles.legendText}
                     c={WRONG_COLOR}
                     fw={700}
                     fs="italic"
                   >
-                    Legend
+                    {titleTag}
                   </Text>
                 ) : null}
               </div>
@@ -476,7 +470,7 @@ export default function Game({
               setSelectedSong={setSelectedSong}
               guesses={guesses}
               YouTubeVideo={YouTubeVideo}
-              base_endpoint={base_endpoint}
+              mode={mode}
               isLegacyMode={isLegacyMode}
             />
 

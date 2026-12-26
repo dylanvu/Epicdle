@@ -2,7 +2,6 @@
 import { Button, Modal, TextInput, ActionIcon } from "@mantine/core";
 import { UseDisclosureHandlers } from "@mantine/hooks";
 import styles from "./SongListModal.module.css";
-import { SONG_LIST } from "@/constants";
 import GuessOption from "@/components/GuessOption/GuessOption";
 import { Dispatch, SetStateAction, useMemo } from "react";
 import { Song } from "@/interfaces/interfaces";
@@ -17,24 +16,26 @@ export default function SongListModal({
   modalHandler,
   setSelectedSong,
   guesses,
+  songs,
 }: {
   openState: boolean;
   modalHandler: UseDisclosureHandlers;
   setSelectedSong: Dispatch<SetStateAction<Song | undefined>>;
   guesses: Song[];
+  songs: Song[];
 }) {
   const playButtonSound = useButtonSound();
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredSongList = useMemo(() => {
     if (searchTerm === "") {
-      return SONG_LIST;
+      return songs;
     } else {
-      return SONG_LIST.filter((song) => {
+      return songs.filter((song) => {
         return song.name.toLowerCase().includes(searchTerm.toLowerCase());
       });
     }
-  }, [searchTerm]);
+  }, [searchTerm, songs]);
   return (
     <Modal
       opened={openState}

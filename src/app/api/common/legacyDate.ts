@@ -1,8 +1,4 @@
-import {
-  CLASSIC_MODE_START_DATE,
-  FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
-  LEGEND_MODE_START_DATE,
-} from "@/constants";
+import { GameMode } from "@/config/modes";
 import { getGameDate } from "@/util/time";
 
 export const LEGACY_DATE_REJECTED_MESSAGE =
@@ -15,7 +11,7 @@ export const LEGACY_DATE_REJECTED_MESSAGE =
  */
 export function parseLegacyDate(
   dateKey: string,
-  database_collection_name: string
+  mode: GameMode
 ): Date | null {
   const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateKey);
   if (!match) return null;
@@ -24,11 +20,7 @@ export function parseLegacyDate(
   // noon UTC, so getDailyKey() doesn't roll it back a day for being before the reset hour
   const date = new Date(Date.UTC(year, month - 1, day, 12));
 
-  const firstDay =
-    database_collection_name === FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE
-      ? LEGEND_MODE_START_DATE
-      : CLASSIC_MODE_START_DATE;
   const todaysGame = getGameDate(); // midnight UTC of today's game
 
-  return date >= firstDay && date < todaysGame ? date : null;
+  return date >= mode.startDate && date < todaysGame ? date : null;
 }

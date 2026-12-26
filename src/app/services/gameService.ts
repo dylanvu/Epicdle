@@ -1,4 +1,3 @@
-import { ValidAPIBaseEndpoint } from "@/constants";
 import { HttpError, ICheckAnswerResult, IGetAnswerResult } from "@/interfaces/interfaces";
 import { getNextResetTime } from "@/util/time";
 
@@ -12,7 +11,7 @@ export function getLegacyDateParam(): string | null {
 }
 
 export async function getAnswer(
-  base_endpoint: ValidAPIBaseEndpoint,
+  base_endpoint: string,
   isLegacy = false
 ): Promise<IGetAnswerResult> {
   let url = `${base_endpoint}/answer`;
@@ -52,7 +51,7 @@ export async function getAnswer(
 
 export async function checkAnswer(
   guess: string,
-  base_endpoint: ValidAPIBaseEndpoint,
+  base_endpoint: string,
   isLegacy = false
 ): Promise<ICheckAnswerResult> {
   // Build request body, include date if legacy mode
@@ -91,7 +90,7 @@ export async function checkAnswer(
 }
 
 export async function getDailySnippet(
-  base_endpoint: ValidAPIBaseEndpoint,
+  base_endpoint: string,
   isLegacy = false
 ): Promise<Blob> {
   let url = `${base_endpoint}`;

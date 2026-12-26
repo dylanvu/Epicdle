@@ -6,7 +6,8 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import fs from "fs";
 import { createSnippetKey } from "../util";
 import { getYearMonthDay } from "@/util/time";
-import { Song } from "@/interfaces/interfaces";
+import { GameMode } from "@/config/modes";
+import { FIREBASE_STORAGE_BUCKET_NAME } from "@/constants";
 
 interface StepResult {
   success: boolean;
@@ -37,23 +38,19 @@ interface ExecutionLog {
 /**
  * Core reset logic function to be performed daily
  * @param req NextJS request, used to gatekeep the endpoint to be performed by the cron job onl
- * @param database_collection_name database name to write the answer to, and to also pull the audio file from the bucket
- * @param storage_bucket_name overall firebase bucket name to pull the audio file from, this should always be the same irregardless of the mode
- * @param song_list list of songs, mostly used as a count to pull the random index from
+ * @param mode the mode to reset: its collection, song list and seed salt
  * @param debug_tomorrow optional date to override for debug mode
- * @param seedSalt optional string to add to the seed to make it more random, used to distinguish normal mode vs other modes
  * @param triggeredBy indicates what triggered this reset (cron, manual, or recovery)
  * @returns
  */
 export async function performReset(
   req: NextRequest,
-  database_collection_name: string,
-  storage_bucket_name: string,
-  song_list: Song[],
+  mode: GameMode,
   debug_tomorrow: Date | null = null,
-  seedSalt: string = "",
   triggeredBy: "cron" | "manual" | "recovery" = "cron"
 ) {
+  const { collection: database_collection_name, songs: song_list, seedSalt } = mode;
+  const storage_bucket_name = FIREBASE_STORAGE_BUCKET_NAME;
   const executionStartTime = Date.now();
   const executionTimestamp = new Date();
   

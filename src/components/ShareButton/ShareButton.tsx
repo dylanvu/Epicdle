@@ -1,13 +1,7 @@
 "use client";
 import { useButtonSound } from "@/hooks/audio/useButtonSound";
-import {
-  CLASSIC_MODE_START_DATE,
-  GAME_URL,
-  INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
-  LEGEND_MODE_START_DATE,
-  MAX_GUESSES,
-  ValidAPIBaseEndpoint,
-} from "@/constants";
+import { GAME_URL, MAX_GUESSES } from "@/constants";
+import { GameMode } from "@/config/modes";
 import { PRIMARY_COLOR } from "@/config/theme";
 import { Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -45,28 +39,19 @@ function CommonShareButton({
 export default function ShareButton({
   guesses,
   win,
-  base_endpoint,
+  mode,
   isLegacyMode,
 }: {
   guesses: Song[];
   win: boolean;
-  base_endpoint: ValidAPIBaseEndpoint;
+  mode: GameMode;
   isLegacyMode: boolean;
 }) {
   const { logEvent } = useFirebaseAnalytics();
 
   const playButtonSound = useButtonSound();
 
-  let isLegendary = false;
-
-  if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
-    isLegendary = true;
-  }
-
-  const gameNumber = getGameNumber(
-    isLegendary ? LEGEND_MODE_START_DATE : CLASSIC_MODE_START_DATE,
-    isLegacyMode ? getLegacyDateParam() : null
-  );
+  const gameNumber = getGameNumber(mode.startDate, isLegacyMode ? getLegacyDateParam() : null);
 
   const guessEmoji = "🎵";
   const winEmoji = "🏆";
@@ -89,9 +74,7 @@ export default function ShareButton({
 
   const guessCount = win ? (guesses.length + 1).toString() : "X";
 
-  const shareText = `Epicdle ${
-    isLegendary ? "Legend Mode" : ""
-  } #${gameNumber} ${guessCount}/${MAX_GUESSES}
+  const shareText = `Epicdle ${mode.shareLabel} #${gameNumber} ${guessCount}/${MAX_GUESSES}
 ${guessesString}
 ${GAME_URL}`;
 

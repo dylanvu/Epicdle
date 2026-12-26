@@ -1,18 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  FIREBASE_DATABASE_COLLECTION_NAME,
-  FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
-  FIREBASE_STORAGE_BUCKET_NAME,
-  INSTRUMENTAL_SEED_SALT,
-  SONG_LIST,
-} from "@/constants";
+import { GameMode, MODE_LIST } from "@/config/modes";
 import {
   verifyTomorrowData,
   createVerificationLog,
   logVerification,
+  ModeCheckResult,
+  RecoveryResult,
 } from "@/app/api/common/reset/verifyAndRecover";
 import { performReset } from "@/app/api/common/reset/resetAPI";
 import { getYearMonthDay } from "@/util/time";
+
+async function recoverMode(
+  req: NextRequest,
+  mode: GameMode,
+  check: ModeCheckResult,
+  tomorrow: Date
+): Promise<RecoveryResult> {
+  if (check.allGood) {
+    console.log(`[VERIFY] ${mode.id} data already exists, no recovery needed`);
+    return { success: true };
+  }
+  console.log(`[VERIFY] Recovering ${mode.id}...`);
+  try {
+    const resetResult = await performReset(req, mode, tomorrow, "recovery");
+    if (!resetResult.ok) {
+      console.error(`[VERIFY] ${mode.id} recovery failed`);
+      return { success: false, error: "Reset returned non-OK status" };
+    }
+    const { executionId } = await resetResult.json();
+    console.log(`[VERIFY] ${mode.id} recovery successful:`, executionId);
+    return { success: true, executionId };
+  } catch (error) {
+    console.error(`[VERIFY] ${mode.id} recovery error:`, error);
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
 
 export async function GET(req: NextRequest) {
   const startTime = Date.now();
@@ -35,11 +57,7 @@ export async function GET(req: NextRequest) {
 
   console.log(`[VERIFY] Target date: ${targetDateKey}`);
 
-  // Check if tomorrow's data exists for both modes
-  const verificationResult = await verifyTomorrowData(
-    FIREBASE_DATABASE_COLLECTION_NAME,
-    FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE
-  );
+  const verificationResult = await verifyTomorrowData(MODE_LIST);
 
   // Create verification log (will add totalDurationMs at the end)
   const verificationLogPartial = createVerificationLog(
@@ -50,94 +68,14 @@ export async function GET(req: NextRequest) {
   // If recovery is needed, attempt to regenerate missing data
   if (verificationResult.recoveryNeeded) {
     console.log("[VERIFY] Recovery needed! Attempting to regenerate...");
-
     verificationLogPartial.recoveryAttempted = true;
-    verificationLogPartial.recoveryResults = {
-      normalMode: { success: false },
-      instrumentalMode: { success: false },
-    };
 
-    // Recover normal mode if needed
-    if (!verificationResult.normalMode.allGood) {
-      console.log("[VERIFY] Recovering normal mode...");
-      try {
-        const normalResetResult = await performReset(
-          req,
-          FIREBASE_DATABASE_COLLECTION_NAME,
-          FIREBASE_STORAGE_BUCKET_NAME,
-          SONG_LIST,
-          tomorrow, // Use tomorrow's date
-          "",
-          "recovery" // Mark as recovery trigger
-        );
-
-        if (normalResetResult.ok) {
-          const responseData = await normalResetResult.json();
-          verificationLogPartial.recoveryResults!.normalMode.success = true;
-          verificationLogPartial.recoveryResults!.normalMode.executionId =
-            responseData.executionId;
-          console.log(
-            "[VERIFY] Normal mode recovery successful:",
-            responseData.executionId
-          );
-        } else {
-          verificationLogPartial.recoveryResults!.normalMode.success = false;
-          verificationLogPartial.recoveryResults!.normalMode.error =
-            "Reset returned non-OK status";
-          console.error("[VERIFY] Normal mode recovery failed");
-        }
-      } catch (error) {
-        verificationLogPartial.recoveryResults!.normalMode.success = false;
-        verificationLogPartial.recoveryResults!.normalMode.error =
-          error instanceof Error ? error.message : String(error);
-        console.error("[VERIFY] Normal mode recovery error:", error);
-      }
-    } else {
-      verificationLogPartial.recoveryResults!.normalMode.success = true;
-      console.log("[VERIFY] Normal mode data already exists, no recovery needed");
-    }
-
-    // Recover instrumental mode if needed
-    if (!verificationResult.instrumentalMode.allGood) {
-      console.log("[VERIFY] Recovering instrumental mode...");
-      try {
-        const instrumentalResetResult = await performReset(
-          req,
-          FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
-          FIREBASE_STORAGE_BUCKET_NAME,
-          SONG_LIST,
-          tomorrow, // Use tomorrow's date
-          INSTRUMENTAL_SEED_SALT,
-          "recovery" // Mark as recovery trigger
-        );
-
-        if (instrumentalResetResult.ok) {
-          const responseData = await instrumentalResetResult.json();
-          verificationLogPartial.recoveryResults!.instrumentalMode.success = true;
-          verificationLogPartial.recoveryResults!.instrumentalMode.executionId =
-            responseData.executionId;
-          console.log(
-            "[VERIFY] Instrumental mode recovery successful:",
-            responseData.executionId
-          );
-        } else {
-          verificationLogPartial.recoveryResults!.instrumentalMode.success = false;
-          verificationLogPartial.recoveryResults!.instrumentalMode.error =
-            "Reset returned non-OK status";
-          console.error("[VERIFY] Instrumental mode recovery failed");
-        }
-      } catch (error) {
-        verificationLogPartial.recoveryResults!.instrumentalMode.success = false;
-        verificationLogPartial.recoveryResults!.instrumentalMode.error =
-          error instanceof Error ? error.message : String(error);
-        console.error("[VERIFY] Instrumental mode recovery error:", error);
-      }
-    } else {
-      verificationLogPartial.recoveryResults!.instrumentalMode.success = true;
-      console.log(
-        "[VERIFY] Instrumental mode data already exists, no recovery needed"
-      );
-    }
+    const results = await Promise.all(
+      MODE_LIST.map((mode) => recoverMode(req, mode, verificationResult.checks[mode.id], tomorrow))
+    );
+    verificationLogPartial.recoveryResults = Object.fromEntries(
+      MODE_LIST.map((mode, i) => [mode.id, results[i]])
+    );
   } else {
     console.log("[VERIFY] All data present, no recovery needed");
   }
