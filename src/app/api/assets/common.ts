@@ -27,7 +27,7 @@ export async function getStaticGifAsset(bucket: string, key: string) {
 
     // TODO: return the gif object with proper cache control headers
 
-    const stream = Body as ReadableStream;
+    const stream = Body.transformToWebStream();
 
     return new Response(stream, {
       status: 200,

@@ -7,6 +7,13 @@ import {
 } from "@/interfaces/interfaces";
 import { useState, useRef, useEffect } from "react";
 
+declare global {
+  interface Window {
+    // older Safari only has the prefixed constructor
+    webkitAudioContext?: typeof AudioContext;
+  }
+}
+
 /**
  * This is a vibecoded hook that encapsulates the audio logic for the game, but at least I thought of putting the logic into its own hook.
  * @param guesses
@@ -58,8 +65,7 @@ export function useGameAudio(
     const setupWebAudio = async () => {
       // Ensure AudioContext exists and resume if suspended (iOS)
       if (!audioCtxRef.current) {
-        const Ctor =
-          (window as any).AudioContext || (window as any).webkitAudioContext;
+        const Ctor = window.AudioContext || window.webkitAudioContext;
         if (!Ctor) {
           return;
         }
@@ -111,7 +117,7 @@ export function useGameAudio(
           lastAppliedVolumeRef.current = desiredLinear;
         } catch {
           try {
-            (gainNodeRef.current.gain as any).value = desiredLinear;
+            gainNodeRef.current.gain.value = desiredLinear;
             lastAppliedVolumeRef.current = desiredLinear;
           } catch {}
         }

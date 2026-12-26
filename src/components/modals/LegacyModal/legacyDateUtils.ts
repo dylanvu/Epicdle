@@ -100,30 +100,31 @@ export function getAvailableLegacyDates(mode: ModeId): LegacyCalendarData {
     const year = date.getUTCFullYear();
     const month = date.getUTCMonth();
     
-    if (!yearMap.has(year)) {
-      yearMap.set(year, new Map());
+    let monthMap = yearMap.get(year);
+    if (!monthMap) {
+      monthMap = new Map();
+      yearMap.set(year, monthMap);
     }
-    const monthMap = yearMap.get(year)!;
-    
-    if (!monthMap.has(month)) {
-      monthMap.set(month, []);
+
+    let monthDates = monthMap.get(month);
+    if (!monthDates) {
+      monthDates = [];
+      monthMap.set(month, monthDates);
     }
-    monthMap.get(month)!.push(date);
+    monthDates.push(date);
   }
   
   // Convert to output format, sorted descending
   const years: YearData[] = [];
-  const sortedYears = Array.from(yearMap.keys()).sort((a, b) => b - a);
+  const sortedYears = Array.from(yearMap.entries()).sort(([a], [b]) => b - a);
   
-  for (const year of sortedYears) {
-    const monthMap = yearMap.get(year)!;
+  for (const [year, monthMap] of sortedYears) {
     const months: MonthData[] = [];
     
     // Sort months descending (December first)
-    const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b - a);
+    const sortedMonths = Array.from(monthMap.entries()).sort(([a], [b]) => b - a);
     
-    for (const monthIndex of sortedMonths) {
-      const dates = monthMap.get(monthIndex)!;
+    for (const [monthIndex, dates] of sortedMonths) {
       
       // Sort dates descending and format
       const sortedDates = dates

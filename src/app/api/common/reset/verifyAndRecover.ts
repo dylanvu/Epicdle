@@ -1,6 +1,6 @@
 import { firestore } from "@/app/api/firebase";
 import { S3 } from "@/app/api/cloudflare";
-import { HeadObjectCommand } from "@aws-sdk/client-s3";
+import { HeadObjectCommand, S3ServiceException } from "@aws-sdk/client-s3";
 import { getYearMonthDay } from "@/util/time";
 import { createSnippetKey } from "../util";
 import { GameMode } from "@/config/modes";
@@ -79,8 +79,8 @@ async function checkModeData(
     console.log(
       `[VERIFY] R2 object exists for ${databaseCollectionName}/${snippetKey}`
     );
-  } catch (error: any) {
-    if (error.name === "NotFound" || error.$metadata?.httpStatusCode === 404) {
+  } catch (error) {
+    if (error instanceof S3ServiceException && (error.name === "NotFound" || error.$metadata.httpStatusCode === 404)) {
       console.warn(
         `[VERIFY] R2 object MISSING for ${databaseCollectionName}/${createSnippetKey(
           targetDate

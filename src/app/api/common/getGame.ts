@@ -68,7 +68,7 @@ export async function getGame(mode: GameMode, req: NextRequest) {
     ].join(", ");
 
     // Cloudflare R2 returns a ReadableStream
-    const stream = Body as ReadableStream;
+    const stream = Body.transformToWebStream();
 
     return new Response(stream, {
       status: 200,
