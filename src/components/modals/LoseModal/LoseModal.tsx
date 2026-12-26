@@ -24,11 +24,13 @@ export default function LoseModal({
   modalHandler,
   guesses,
   base_endpoint,
+  isLegacyMode,
 }: {
   openState: boolean;
   modalHandler: UseDisclosureHandlers;
   guesses: Song[];
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacyMode: boolean;
 }) {
   const playButtonSound = useButtonSound();
   const [answer, setAnswer] = useState<string | null>(null);
@@ -61,12 +63,12 @@ export default function LoseModal({
       />
       <SongLyrics>
         {isLegendary ? (
-          <Text>Ooooh, maybe today's song was a bit too hard...</Text>
+          <Text>Ooooh, maybe {isLegacyMode ? "this day's" : "today's"} song was a bit too hard...</Text>
         ) : (
           <Text>Thunder, bring her through the wringer!</Text>
         )}
       </SongLyrics>
-      <Text mt="lg">You didn't guess today's song...</Text>
+      <Text mt="lg">You didn't guess {isLegacyMode ? "this day's" : "today's"} song...</Text>
 
       <Button
         leftSection={<IconReload/>}
@@ -111,7 +113,7 @@ export default function LoseModal({
             }
             setIsLoading(true);
             logEvent("reveal_answer")
-            getAnswer(base_endpoint).then((response) => {
+            getAnswer(base_endpoint, isLegacyMode).then((response) => {
               setAnswer(response.song);
             }).finally(() => {
               setIsLoading(false);
@@ -129,12 +131,13 @@ export default function LoseModal({
         </Text>
       )}
 
-      <ModalThanks />
+      <ModalThanks isLegacyMode={isLegacyMode} />
 
       <ShareButton
         guesses={guesses}
         win={false}
         base_endpoint={base_endpoint}
+        isLegacyMode={isLegacyMode}
       />
       <Button
         onClick={() => {

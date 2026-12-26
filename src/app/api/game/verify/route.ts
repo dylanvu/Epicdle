@@ -3,6 +3,7 @@ import {
   FIREBASE_DATABASE_COLLECTION_NAME,
   FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
   FIREBASE_STORAGE_BUCKET_NAME,
+  INSTRUMENTAL_SEED_SALT,
   SONG_LIST,
 } from "@/constants";
 import {
@@ -106,7 +107,7 @@ export async function GET(req: NextRequest) {
           FIREBASE_STORAGE_BUCKET_NAME,
           SONG_LIST,
           tomorrow, // Use tomorrow's date
-          "-instrumental",
+          INSTRUMENTAL_SEED_SALT,
           "recovery" // Mark as recovery trigger
         );
 

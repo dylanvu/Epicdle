@@ -4,6 +4,7 @@ import { getFirebaseAnalytics } from "../config/firebase";
 import type { Analytics } from "firebase/analytics";
 import { logEvent as firebaseLogEvent } from "firebase/analytics";
 import { usePathname } from "next/navigation";
+import { getLegacyDateParam } from "@/app/services/gameService";
 
 const FirebaseAnalyticsContext =
   createContext<React.MutableRefObject<Analytics | null> | null>(null);
@@ -52,7 +53,12 @@ export function useFirebaseAnalytics() {
    */
   function logEvent(eventName: string, params?: Record<string, any>) {
     if (analyticsRef && analyticsRef.current) {
-      firebaseLogEvent(analyticsRef.current, eventName, {...params, page_path: pathname});
+      const legacyDate = pathname.startsWith("/legacy") ? getLegacyDateParam() : null;
+      firebaseLogEvent(analyticsRef.current, eventName, {
+        ...params,
+        page_path: pathname,
+        ...(legacyDate && { legacy_date: legacyDate }),
+      });
     } else {
       console.warn(`Analytics not ready yet. Event "${eventName}" not logged.`);
     }

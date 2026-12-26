@@ -23,12 +23,15 @@ import AudioSlider from "@/components/AudioSlider/AudioSlider";
 
 import {
   INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
+  LEGACY_ANNOUNCEMENT_END_DATE,
   MAX_GUESSES,
   ValidAPIBaseEndpoint,
 } from "@/constants";
 import {
+  LEGACY_TOP_GRADIENT_COLOR,
   LEGENDARY_BOTTOM_GRADIENT_COLOR,
   LEGENDARY_TOP_GRADIENT_COLOR,
+  PRIMARY_COLOR,
   WIN_COLOR,
   WRONG_COLOR,
 } from "@/config/theme";
@@ -57,18 +60,20 @@ import { GuessProgress } from "@/components/GuessProgress/GuessProgress";
 import useDailySnippet from "@/hooks/gameLogic/useDailySnippet";
 import {
   createErrorNotification,
-  createSystemNotification,
   createInformationalNotification
 } from "@/components/Notifications/Notification";
-import { getYearMonthDay } from "@/util/time";
 import Link from 'next/link'
 
 const WIN_LOSS_TIMEOUT = 800;
 
 export default function Game({
   base_endpoint,
+  isLegacyMode = false,
+  legacyDate
 }: {
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacyMode?: boolean;
+  legacyDate?: string;
 }) {
   const [showGame, setShowGame] = useState(false);
   const [openedHelp, helpHandler] = useDisclosure(false);
@@ -95,7 +100,7 @@ export default function Game({
 
   const { logEvent } = useFirebaseAnalytics();
 
-  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint });
+  const { audioUrl } = useDailySnippet({ setGameState, base_endpoint, isLegacy: isLegacyMode });
 
   let isInstrumentalMode = false;
   if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
@@ -109,22 +114,36 @@ export default function Game({
   useEffect(() => {
     logEvent("page_view");
 
-    // if we are in legend mode, add a gradient to the background
+    // Configure gradient based on mode combinations
+    // isLegacy adds gold on top-left, isInstrumentalMode adds red on bottom-right
     const root = document.documentElement;
     const body = document.body;
-    if (isInstrumentalMode) {
-      const nextGradient = `linear-gradient(to top left, ${LEGENDARY_BOTTOM_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
+    
+    let nextGradient: string | null = null;
+    
+    if (isLegacyMode && isInstrumentalMode) {
+      // Both flags: 3-stop gradient (gold → dark → red)
+      // Red transition zone (55% to 98% = 43%) matches standalone instrumental (2% to 45% = 43%)
+      nextGradient = `linear-gradient(to bottom right, ${LEGACY_TOP_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 55%, ${LEGENDARY_BOTTOM_GRADIENT_COLOR} 98%)`;
+    } else if (isLegacyMode) {
+      // Legacy only: 2-stop gradient (gold → dark)
+      nextGradient = `linear-gradient(to bottom right, ${LEGACY_TOP_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
+    } else if (isInstrumentalMode) {
+      // Instrumental only: 2-stop gradient (dark → red)
+      nextGradient = `linear-gradient(to top left, ${LEGENDARY_BOTTOM_GRADIENT_COLOR} 2%, ${LEGENDARY_TOP_GRADIENT_COLOR} 45%)`;
+    }
+    
+    if (nextGradient) {
       root.style.setProperty("--overlay-gradient", nextGradient);
-
-      // add the class to <body> (your CSS listens for body.gradient-active::before)
       body.classList.add("gradient-active");
     } else {
+      // No gradient (neither flag is set)
       body.classList.remove("gradient-active");
-
-      // optional cleanup of CSS vars
       root.style.removeProperty("--overlay-gradient");
-      // advertise legend mode
-      createInformationalNotification("Legend mode is out! Go to the main menu and check it out!", "Great news!")
+    }
+
+    if (!isLegacyMode && new Date() < LEGACY_ANNOUNCEMENT_END_DATE) {
+      createInformationalNotification("Legacy mode is out! Go to the main menu to replay past Epicdles!", "Great news!")
     }
 
     // load volume from localStorage
@@ -134,7 +153,7 @@ export default function Game({
     }
 
     return () => {
-      if (isInstrumentalMode) {
+      if (isLegacyMode || isInstrumentalMode) {
         // remove on unmount (fades out)
         document.body.classList.remove("gradient-active");
       }
@@ -308,7 +327,7 @@ export default function Game({
     let isCorrect: boolean = false;
     let checkAnswerResult: ICheckAnswerResult | null = null;
     try {
-      checkAnswerResult = await checkAnswer(selectedSong.name, base_endpoint);
+      checkAnswerResult = await checkAnswer(selectedSong.name, base_endpoint, isLegacyMode);
       isCorrect = checkAnswerResult.correct;
     } catch (err) {
       console.error("Error checking answer:", err);
@@ -458,6 +477,7 @@ export default function Game({
               guesses={guesses}
               YouTubeVideo={YouTubeVideo}
               base_endpoint={base_endpoint}
+              isLegacyMode={isLegacyMode}
             />
 
             <motion.div
@@ -476,7 +496,19 @@ export default function Game({
                 gamePageStateStyle={gamePageStateStyle}
                 endGameProgressColorOverride={endGameProgressColorOverride}
               />
-              <Text className={styles.songTitle} mt="xs">
+              {isLegacyMode && legacyDate && (
+                <Button
+                  size="s"
+                  variant="light"
+                  color={PRIMARY_COLOR}
+                  mt="xs"
+                  style={{ pointerEvents: 'none' }}
+                  w="100%"
+                >
+                  {legacyDate}
+                </Button>
+              )}
+              <Text className={styles.songTitle} mt={isLegacyMode ? undefined : "xs"}>
                 {selectedSong?.name ?? "Choose a song to guess"}
               </Text>
               <AudioSlider
@@ -527,11 +559,10 @@ export default function Game({
                       openModalHandler(loseModalHandler);
                     }
                   }}
-                  aria-label="View Today's Results"
                   w="100%"
                   mt="md"
                 >
-                  View Today's Results
+                  {isLegacyMode ? "View Results" : "View Today's Results"}
                 </Button>
               )}
               <Button
