@@ -79,7 +79,8 @@ export async function createAudioSnippet(
   const fs = await import("fs");
 
   // seed format
-  const seed = `${dateSeed.getFullYear()}-${dateSeed.getMonth()}-${dateSeed.getDate()}${seedSalt}`;
+  // UTC so the pick matches the UTC answer key even when run outside UTC (e.g. locally)
+  const seed = `${dateSeed.getUTCFullYear()}-${dateSeed.getUTCMonth()}-${dateSeed.getUTCDate()}${seedSalt}`;
 
   // choose song
   const songCount = song_list.length;
