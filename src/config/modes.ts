@@ -55,5 +55,5 @@ export const MODES: Record<ModeId, GameMode> = {
 export const MODE_LIST = Object.values(MODES);
 
 export function isModeId(id: string): id is ModeId {
-  return id in MODES;
+  return Object.hasOwn(MODES, id);
 }

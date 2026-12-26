@@ -304,7 +304,7 @@ export async function performReset(
   return NextResponse.json(
     {
       message: updateMessage,
-      executionId: executionTimestamp.toISOString(),
+      executionId: getExecutionId(executionLog),
     },
     { status: 200 }
   );
@@ -316,12 +316,17 @@ export async function performReset(
   // https://firebase.google.com/docs/firestore/ttl
 }
 
+/** Includes the mode, since every mode's reset starts at the same millisecond */
+function getExecutionId(log: ExecutionLog): string {
+  return `${log.timestamp.toISOString()}-${log.mode}`;
+}
+
 /**
  * Log execution details to Firestore for monitoring and debugging
  */
 async function logExecution(log: ExecutionLog): Promise<void> {
   try {
-    const executionId = log.timestamp.toISOString();
+    const executionId = getExecutionId(log);
     await firestore
       .collection("cron-executions")
       .doc(executionId)

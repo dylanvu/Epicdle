@@ -203,17 +203,6 @@ export async function createAudioSnippet(
     : 0;
   console.log("audioStartOffset (ID3v2 end):", audioStartOffset);
 
-  // Helper to compute frame duration (seconds)
-  const computeFrameDuration = (frame: Mp3Frame): number => {
-    const sampleLen = frame._section.sampleLength;
-    const samplingRate = typeof frame.header.samplingRate === "number" ? frame.header.samplingRate : 0;
-    if (sampleLen && samplingRate) {
-      return sampleLen / samplingRate;
-    }
-    // fallback: 1152 samples per frame (MPEG-1 Layer III)
-    return 1152 / (samplingRate || 44100);
-  };
-
   // === Robustly locate the first valid MP3 frame after audioStartOffset ===
   let firstFrameOffset: number | null = null;
 
@@ -291,7 +280,7 @@ export async function createAudioSnippet(
     while (offset < buf.length) {
       const frame = mp3Parser.readFrame(view, offset, false);
       if (!frame) break;
-      const dur = computeFrameDuration(frame);
+      const dur = computeFrameDurationFromMp3Frame(frame);
       if (accumulated + dur > startSeconds) {
         sliceStartByte = frame._section.offset;
         actualStartSeconds = accumulated;
@@ -317,7 +306,7 @@ export async function createAudioSnippet(
         sliceEndByte = Math.min(buf.length, offset);
         break;
       }
-      const dur = computeFrameDuration(frame);
+      const dur = computeFrameDurationFromMp3Frame(frame);
       accumulated += dur;
       offset = frame._section.offset + frame._section.byteLength;
       if (accumulated >= snippetLength) {
