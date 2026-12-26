@@ -559,11 +559,10 @@ export default function Game({
                       openModalHandler(loseModalHandler);
                     }
                   }}
-                  aria-label="View Today's Results"
                   w="100%"
                   mt="md"
                 >
-                  View Today's Results
+                  {isLegacyMode ? "View Results" : "View Today's Results"}
                 </Button>
               )}
               <Button

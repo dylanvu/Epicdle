@@ -126,7 +126,7 @@ export default function WinModal({
         )}
       </SongLyrics>
       <Text mt="lg" mb="lg">
-        You guessed today's song!
+        You guessed {isLegacyMode ? "this day's" : "today's"} song!
       </Text>
       {songTime && YouTubeVideo && (
         <div style={{ aspectRatio: "1 / 1", width: "100%" }}>
@@ -139,7 +139,7 @@ export default function WinModal({
           />
         </div>
       )}
-      <ModalThanks />
+      <ModalThanks isLegacyMode={isLegacyMode} />
       <ShareButton guesses={guesses} win={true} base_endpoint={base_endpoint} isLegacyMode={isLegacyMode} />
       <Button
         onClick={() => {

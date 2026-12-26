@@ -63,12 +63,12 @@ export default function LoseModal({
       />
       <SongLyrics>
         {isLegendary ? (
-          <Text>Ooooh, maybe today's song was a bit too hard...</Text>
+          <Text>Ooooh, maybe {isLegacyMode ? "this day's" : "today's"} song was a bit too hard...</Text>
         ) : (
           <Text>Thunder, bring her through the wringer!</Text>
         )}
       </SongLyrics>
-      <Text mt="lg">You didn't guess today's song...</Text>
+      <Text mt="lg">You didn't guess {isLegacyMode ? "this day's" : "today's"} song...</Text>
 
       <Button
         leftSection={<IconReload/>}
@@ -131,7 +131,7 @@ export default function LoseModal({
         </Text>
       )}
 
-      <ModalThanks />
+      <ModalThanks isLegacyMode={isLegacyMode} />
 
       <ShareButton
         guesses={guesses}
