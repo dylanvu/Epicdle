@@ -25,10 +25,10 @@
     "firebase-admin": "^13.5.0",
     "motion": "^12.23.24",
     "mp3-parser": "^0.3.0",
-    "next": "15.5.8",
-    "react": "19.1.2",
+    "next": "15.5.31",
+    "react": "19.1.10",
     "react-confetti-boom": "^2.0.1",
-    "react-dom": "19.1.2",
+    "react-dom": "19.1.10",
     "seedrandom": "^3.0.5",
     "use-sound": "^5.0.0"
   },
