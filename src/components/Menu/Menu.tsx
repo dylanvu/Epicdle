@@ -66,10 +66,8 @@ export default function Menu() {
         component="a"
         color={PRIMARY_COLOR}
         leftSection={<IconBook />}
-        // disabled
       >
         Legacy (Past Epicdles)
-        {/* Legacy (Coming Soon!) */}
       </Button>
       <Button
         size="lg"

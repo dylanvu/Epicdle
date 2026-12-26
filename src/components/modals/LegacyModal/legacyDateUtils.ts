@@ -1,4 +1,6 @@
 // Utility functions for computing available legacy game dates
+import { CLASSIC_MODE_START_DATE, LEGEND_MODE_START_DATE } from "@/constants";
+import { getGameDate } from "@/util/time";
 
 export interface DateEntry {
   date: string;    // Display format: "Jan. 9th"
@@ -19,12 +21,9 @@ export interface LegacyCalendarData {
   years: YearData[];
 }
 
-// Start dates for each game mode (represented as calendar dates at midnight UTC)
-// These represent the calendar date of Day 1 for each mode
-// (The actual game started at 11 PM PST the night before, but we track by calendar date)
 const MODE_START_DATES = {
-  classic: new Date("2025-11-05T00:00:00.000Z"), // Nov 5, 2025 (Day 1)
-  legend: new Date("2026-01-09T00:00:00.000Z"),  // Jan 9, 2026 (Day 1)
+  classic: CLASSIC_MODE_START_DATE,
+  legend: LEGEND_MODE_START_DATE,
 };
 
 const MONTH_ABBREVIATIONS = [
@@ -48,37 +47,6 @@ function getOrdinalSuffix(day: number): string {
     case 3: return "rd";
     default: return "th";
   }
-}
-
-/**
- * Get the current "game date" based on the 11 PM PST reset
- * If before 11 PM PST, returns yesterday's date
- * If at/after 11 PM PST, returns today's date
- */
-function getCurrentGameDate(): Date {
-  const now = new Date();
-  
-  // 11 PM PST = 7 AM UTC next day
-  // So we check: if current UTC hour is < 7, the game date is "yesterday" in UTC
-  // Actually, let's think about this differently:
-  // 
-  // Reset happens at 11 PM PST = 7 AM UTC
-  // If it's before 7 AM UTC, we're still on the previous game day
-  // If it's at/after 7 AM UTC, we're on the current game day
-  
-  const utcHour = now.getUTCHours();
-  const utcDate = new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate()
-  ));
-  
-  if (utcHour < 7) {
-    // Before reset, game date is previous day
-    utcDate.setUTCDate(utcDate.getUTCDate() - 1);
-  }
-  
-  return utcDate;
 }
 
 /**
@@ -109,7 +77,7 @@ function formatDateKey(date: Date): string {
  */
 export function getAvailableLegacyDates(mode: "classic" | "legend"): LegacyCalendarData {
   const startDate = MODE_START_DATES[mode];
-  const currentGameDate = getCurrentGameDate();
+  const currentGameDate = getGameDate();
   
   // Calculate the last legacy date (one day before current game date)
   const lastLegacyDate = new Date(currentGameDate);
