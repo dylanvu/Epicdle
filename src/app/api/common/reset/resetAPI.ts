@@ -299,37 +299,6 @@ export async function performReset(
     );
   }
 
-  // Step 4: Increment game stats (only for non-debug resets)
-  if (!debug_tomorrow) {
-    try {
-      const gameStatsDocRef = firestore
-        .collection(database_collection_name)
-        .doc("game-stats");
-
-      let gameStatsDocData = (await gameStatsDocRef.get()).data();
-
-      if (!gameStatsDocData) {
-        gameStatsDocData = {
-          lifetime_day_count: 0,
-        };
-      }
-
-      gameStatsDocData["lifetime_day_count"]++;
-      await gameStatsDocRef.set(gameStatsDocData);
-
-      console.log(
-        "Successfully incremented the totalDaysAlive in the game-stats document to be",
-        gameStatsDocData.lifetime_day_count
-      );
-    } catch (error) {
-      console.error("Failed to increment game stats (non-critical):", error);
-    }
-  } else {
-    console.log(
-      "[DEBUG] Skipping incrementing the totalDaysAlive in the game-stats document"
-    );
-  }
-
   // Mark execution as successful
   executionLog.status = "success";
   executionLog.totalDurationMs = Date.now() - executionStartTime;
