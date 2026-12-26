@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     if (isServer) {
       // make originals into an array so we don't clobber other externals config
       const originalExternals = config.externals;
-      const externalsArray: any[] =
+      const externalsArray: unknown[] =
         originalExternals == null
           ? []
           : Array.isArray(originalExternals)
@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
       // Prepend our small externals function that only intercepts the ff* packages.
       // Use the new shape: ({ context, request }, callback) => { ... }
       externalsArray.unshift(function externalsFfProbe(
-        { request }: any,
-        callback: any
+        { request }: { request?: string },
+        callback: (err?: Error | null, result?: string) => void
       ) {
         if (typeof request === "string" && ffExtNames.includes(request)) {
           // leave the require('ffprobe-static') as-is at runtime (commonjs)

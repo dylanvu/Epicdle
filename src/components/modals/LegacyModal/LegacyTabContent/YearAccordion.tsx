@@ -5,10 +5,12 @@ import {
   Button,
   Box
 } from "@mantine/core";
-import { PRIMARY_COLOR, LEGENDARY_BOTTOM_GRADIENT_COLOR } from "@/config/theme";
+import { PRIMARY_COLOR } from "@/config/theme";
 import { MonthData } from "../legacyDateUtils";
+import { ModeId } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
 
-export default function YearAccordion({year, months, mode}: {year: number, months: MonthData[], mode: "classic" | "legend"}) {
+export default function YearAccordion({year, months, mode}: {year: number, months: MonthData[], mode: ModeId}) {
 
   // Extract just the day portion (e.g., "9th" from "Jan. 9th")
   const getDayLabel = (dateStr: string): string => {
@@ -16,7 +18,7 @@ export default function YearAccordion({year, months, mode}: {year: number, month
     return parts.length > 1 ? parts[1] : dateStr;
   };
 
-  let color = mode === "classic" ? PRIMARY_COLOR : LEGENDARY_BOTTOM_GRADIENT_COLOR
+  const color = MODE_FLAVOR[mode].color ?? PRIMARY_COLOR;
 
   return (
     <Box>

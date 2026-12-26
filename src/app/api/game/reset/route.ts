@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  FIREBASE_DATABASE_COLLECTION_NAME,
-  FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
-  FIREBASE_STORAGE_BUCKET_NAME,
-  INSTRUMENTAL_SEED_SALT,
-  SONG_LIST,
-} from "@/constants";
+import { MODE_LIST } from "@/config/modes";
 import { performReset } from "@/app/api/common/reset/resetAPI";
 
 export async function GET(req: NextRequest) {
@@ -15,8 +9,6 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  // TODO: check for body for a debug mode to activate a specific reset
-
   // DEBUG MODE: use a provided body for the date to override the date to create the snippet for that date
   // I expect this to be in the format of YYYY-MM-DD
   const debug_body = (await req.text()) ?? "";
@@ -28,39 +20,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.log("[DEBUG] Overriding date to ", debug_tomorrow);
   }
 
-  // perform the reset for both normal mode and instrumental mode
-  const normalResetResult = await performReset(
-    req,
-    FIREBASE_DATABASE_COLLECTION_NAME,
-    FIREBASE_STORAGE_BUCKET_NAME,
-    SONG_LIST,
-    debug_tomorrow
+  const results = await Promise.all(
+    MODE_LIST.map((mode) => performReset(req, mode, debug_tomorrow))
   );
 
-  const instrumentalResetResult = await performReset(
-    req,
-    FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
-    FIREBASE_STORAGE_BUCKET_NAME,
-    SONG_LIST,
-    debug_tomorrow,
-    INSTRUMENTAL_SEED_SALT
-  );
-
-  // analyze the two results and return a combined response
-  // check if both results are successful
   let status = 200;
-
-  if (!normalResetResult.ok || !instrumentalResetResult.ok) {
-    status = 500;
-    console.error("One or more resets failed");
-    console.error(normalResetResult);
-    console.error(instrumentalResetResult);
-  }
-
-  const combinedResult = {
-    normalMode: { ...normalResetResult },
-    instrumentalMode: { ...instrumentalResetResult },
-  };
+  const combinedResult: Record<string, { ok: boolean; status: number }> = {};
+  MODE_LIST.forEach((mode, i) => {
+    combinedResult[mode.id] = { ok: results[i].ok, status: results[i].status };
+    if (!results[i].ok) {
+      status = 500;
+      console.error(`Reset failed for ${mode.id}:`, results[i].status);
+    }
+  });
 
   console.log("combined reset result:", combinedResult);
 

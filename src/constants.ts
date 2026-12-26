@@ -283,14 +283,6 @@ export const SONG_LIST: Song[] = [
 ];
 
 /**
- * The name of the collection in the Firestore database, the Google storage folder name, and the Cloudflare CDN R2 bucket (cannot use underscores)
- */
-export const FIREBASE_DATABASE_COLLECTION_NAME = "epic-the-musical";
-
-export const FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE =
-  "epic-the-musical-instrumental";
-
-/**
  * The name of the Firebase Storage bucket
  * https://firebase.google.com/docs/storage/web/start#add-sdk-and-initialize
  */
@@ -301,26 +293,8 @@ export const SUPPORT_EMAIL = "epicdle.game@gmail.com";
 export const RESET_HOUR_UTC = 7;
 
 /**
- * Seed salt for instrumental mode to differentiate song selection from classic mode
- */
-export const INSTRUMENTAL_SEED_SALT = "-instrumental";
-
-/**
- * Day 1 of each mode. Legacy mode can replay any day from here up to yesterday.
- */
-export const CLASSIC_MODE_START_DATE = new Date("2025-11-05T00:00:00.000Z");
-export const LEGEND_MODE_START_DATE = new Date("2026-01-09T00:00:00.000Z");
-
-/**
  * The "Legacy mode is out!" popup stops showing after this date (one month after legacy mode launched)
  */
 export const LEGACY_ANNOUNCEMENT_END_DATE = new Date("2027-01-26T00:00:00.000Z");
 
 export const GAME_URL = "https://epicdle.com";
-
-export const CLASSIC_GAME_API_BASE_ENDPOINT = "/api/game";
-export const INSTRUMENTAL_GAME_API_BASE_ENDPOINT = "/api/instrumental";
-
-export type ValidAPIBaseEndpoint =
-  | typeof CLASSIC_GAME_API_BASE_ENDPOINT
-  | typeof INSTRUMENTAL_GAME_API_BASE_ENDPOINT;

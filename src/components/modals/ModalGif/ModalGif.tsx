@@ -5,14 +5,16 @@ import styles from "./ModalGif.module.css";
 import { Loader, Stack, Title } from "@mantine/core";
 import { PRIMARY_COLOR } from "@/config/theme";
 
+export type GifName =
+  | "Boar"
+  | "ThunderBringer"
+  | "WarriorOfTheMind"
+  | "Legend"
+  | "LegendaryWin"
+  | "LegendModeLoss";
+
 interface ModalGifProps {
-  fileName:
-    | "Boar"
-    | "ThunderBringer"
-    | "WarriorOfTheMind"
-    | "Legend"
-    | "LegendaryWin"
-    | "LegendModeLoss";
+  fileName: GifName;
   alt: string;
 }
 

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { getDailySnippet } from "@/app/services/gameService";
 import { GameState, HttpError } from "@/interfaces/interfaces";
 import { createErrorNotification } from "@/components/Notifications/Notification";
-import { ValidAPIBaseEndpoint } from "@/constants";
 
 export default function useDailySnippet({
   setGameState,
@@ -12,7 +11,7 @@ export default function useDailySnippet({
   isLegacy = false,
 }: {
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
-  base_endpoint: ValidAPIBaseEndpoint;
+  base_endpoint: string;
   isLegacy?: boolean;
 }) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);

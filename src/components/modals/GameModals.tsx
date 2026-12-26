@@ -6,10 +6,7 @@ import SongListModal from "./SongListModal/SongListModal";
 import WinModal from "./WinModal/WinModal";
 import LoseModal from "./LoseModal/LoseModal";
 import DisclaimerModal from "./DisclaimerModal/DisclaimerModal";
-import {
-  INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
-  ValidAPIBaseEndpoint,
-} from "@/constants";
+import { GameMode } from "@/config/modes";
 
 /**
  * Wrapper for all the game modals
@@ -28,7 +25,7 @@ export default function GameModals({
   setSelectedSong,
   guesses,
   YouTubeVideo,
-  base_endpoint,
+  mode,
   isLegacyMode,
 }: {
   openedHelp: boolean;
@@ -44,37 +41,36 @@ export default function GameModals({
   setSelectedSong: Dispatch<SetStateAction<Song | undefined>>;
   guesses: Song[];
   YouTubeVideo: IYouTubeVideo | null;
-  base_endpoint: ValidAPIBaseEndpoint;
+  mode: GameMode;
   isLegacyMode: boolean;
 }) {
-  const isInstrumentalMode =
-    base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT;
   return (
     <>
       <TutorialModal
         openState={openedHelp}
         modalHandler={helpHandler}
-        isLegendary={isInstrumentalMode}
+        mode={mode}
       />
       <SongListModal
         openState={openedSearchModal}
         modalHandler={searchModalHandler}
         setSelectedSong={setSelectedSong}
         guesses={guesses}
+        songs={mode.songs}
       />
       <WinModal
         openState={openedWinModal}
         modalHandler={winModalHandler}
         guesses={guesses}
         YouTubeVideo={YouTubeVideo}
-        base_endpoint={base_endpoint}
+        mode={mode}
         isLegacyMode={isLegacyMode}
       />
       <LoseModal
         openState={openedLoseModal}
         modalHandler={loseModalHandler}
         guesses={guesses}
-        base_endpoint={base_endpoint}
+        mode={mode}
         isLegacyMode={isLegacyMode}
       />
       <DisclaimerModal

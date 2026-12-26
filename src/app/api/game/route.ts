@@ -1,7 +1,7 @@
-import { FIREBASE_DATABASE_COLLECTION_NAME } from "@/constants";
-import { getGame } from "@/app/api/common/getGame";
 import { NextRequest } from "next/server";
+import { MODES } from "@/config/modes";
+import { getGame } from "@/app/api/common/getGame";
 
 export async function GET(req: NextRequest) {
-  return await getGame(FIREBASE_DATABASE_COLLECTION_NAME, req);
+  return await getGame(MODES.classic, req);
 }

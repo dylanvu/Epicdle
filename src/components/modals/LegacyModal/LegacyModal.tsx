@@ -11,7 +11,8 @@ import styles from "./LegacyModal.module.css";
 import { PRIMARY_COLOR } from "@/config/theme";
 import { useButtonSound } from "@/hooks/audio/useButtonSound";
 import ModalTitle from "../ModalTitle";
-import { IconBow, IconSword } from "@tabler/icons-react";
+import { MODE_LIST } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
 import { getAvailableLegacyDates, hasLegacyDates } from "./legacyDateUtils";
 import YearAccordion from "./LegacyTabContent/YearAccordion";
 
@@ -23,13 +24,6 @@ export default function LegacyModal({
   modalHandler: UseDisclosureHandlers;
 }) {
   const playButtonSound = useButtonSound();
-  
-  // Get computed legacy dates for each mode
-  const classicData = getAvailableLegacyDates("classic");
-  const legendData = getAvailableLegacyDates("legend");
-  
-  const hasClassicDates = hasLegacyDates("classic");
-  const hasLegendDates = hasLegacyDates("legend");
 
   return (
     <Modal
@@ -44,55 +38,36 @@ export default function LegacyModal({
       size="lg"
     >
       <Stack gap="xs">
-        {/* --- Attribution / Credits Section --- */}
         <Title order={4}>Play Past Epicdles</Title>
-        <Tabs defaultValue={"classic"} variant="default" color={PRIMARY_COLOR}>
+        <Tabs defaultValue={MODE_LIST[0].id} variant="default" color={PRIMARY_COLOR}>
           <Tabs.List>
-            <Tabs.Tab value="classic" leftSection={<IconBow />}>
-              Classic
-            </Tabs.Tab>
-            <Tabs.Tab value="legend" leftSection={<IconSword />}>
-              Legend
-            </Tabs.Tab>
+            {MODE_LIST.map((mode) => (
+              <Tabs.Tab key={mode.id} value={mode.id} leftSection={MODE_FLAVOR[mode.id].icon}>
+                {mode.name}
+              </Tabs.Tab>
+            ))}
           </Tabs.List>
-          <Tabs.Panel value="classic">
-            {hasClassicDates ? (
-              <Stack gap="md" mt="sm">
-                {classicData.years.map((yearData) => (
-                  <YearAccordion 
-                    key={yearData.year} 
-                    year={yearData.year} 
-                    months={yearData.months} 
-                    mode="classic"
-                  />
-                ))}
-              </Stack>
-            ) : (
-              <Text c="dimmed" ta="center" mt="md">
-                No legacy games available yet. Check back tomorrow!
-              </Text>
-            )}
-          </Tabs.Panel>
-
-          <Tabs.Panel value="legend">
-            {hasLegendDates ? (
-              <Stack gap="md" mt="sm">
-                {legendData.years.map((yearData) => (
-                  <YearAccordion 
-                    key={yearData.year} 
-                    year={yearData.year} 
-                    months={yearData.months} 
-                    mode="legend"
-                  />
-                ))}
-              </Stack>
-            ) : (
-              <Text c="dimmed" ta="center" mt="md">
-                No legacy games available yet. Check back tomorrow!
-              </Text>
-            )}
-          </Tabs.Panel>
-        </Tabs>    
+          {MODE_LIST.map((mode) => (
+            <Tabs.Panel key={mode.id} value={mode.id}>
+              {hasLegacyDates(mode.id) ? (
+                <Stack gap="md" mt="sm">
+                  {getAvailableLegacyDates(mode.id).years.map((yearData) => (
+                    <YearAccordion
+                      key={yearData.year}
+                      year={yearData.year}
+                      months={yearData.months}
+                      mode={mode.id}
+                    />
+                  ))}
+                </Stack>
+              ) : (
+                <Text c="dimmed" ta="center" mt="md">
+                  No legacy games available yet. Check back tomorrow!
+                </Text>
+              )}
+            </Tabs.Panel>
+          ))}
+        </Tabs>
         <Button
           onClick={() => {
             modalHandler.close();

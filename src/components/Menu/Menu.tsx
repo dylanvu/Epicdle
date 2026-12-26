@@ -5,9 +5,29 @@ import { useButtonSound } from "@/hooks/audio/useButtonSound";
 import { useDisclosure } from "@mantine/hooks";
 import DisclaimerModal from "@/components/modals/DisclaimerModal/DisclaimerModal";
 import LegacyModal from "@/components/modals/LegacyModal/LegacyModal";
-// note: if you ever change these icons, they also need to be changed in legacy modal as well
-import { IconBow, IconSword, IconBook } from "@tabler/icons-react";
+import { IconBook } from "@tabler/icons-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { GameMode, MODE_LIST } from "@/config/modes";
+import { MODE_FLAVOR } from "@/config/modeFlavor";
+
+function ModeButton({ mode, width }: { mode: GameMode; width: string }) {
+  const playButtonSound = useButtonSound(() => {
+    window.location.href = mode.pagePath;
+  });
+  return (
+    <Button
+      onClick={() => playButtonSound()}
+      size="lg"
+      w={width}
+      variant="filled"
+      component="a"
+      color={PRIMARY_COLOR}
+      leftSection={MODE_FLAVOR[mode.id].icon}
+    >
+      {mode.menuLabel}
+    </Button>
+  );
+}
 
 export default function Menu() {
   const [openedAbout, aboutHandler] = useDisclosure(false);
@@ -16,45 +36,14 @@ export default function Menu() {
 
   const buttonWidth = isMobile ? "80%" : "50%"
 
-  const playButtonSound = useButtonSound(() => {
-    // navigate to the game page
-    window.location.href = "/game";
-  });
-
-  const playButtonSoundLegend = useButtonSound(() => {
-    // navigate to the game page
-    window.location.href = "/legend";
-  });
-
   const playAboutButtonSound = useButtonSound();
   return (
     <Stack mt="md" justify="center" align="center" ml="auto" mr="auto">
       <DisclaimerModal openState={openedAbout} modalHandler={aboutHandler} />
       <LegacyModal openState={openedLegacy} modalHandler={legacyHandler} />
-      <Button
-        onClick={() => playButtonSound()}
-        size="lg"
-        w={buttonWidth}
-        variant="filled"
-        component="a"
-        color={PRIMARY_COLOR}
-        leftSection={<IconBow />}
-      >
-        Classic (Original)
-      </Button>
-      <Button
-        onClick={() => {
-            playButtonSoundLegend();
-        }}
-        size="lg"
-        w={buttonWidth}
-        variant="filled"
-        component="a"
-        color={PRIMARY_COLOR}
-        leftSection={<IconSword />}
-      >
-        Legend (Instrumentals)
-      </Button>
+      {MODE_LIST.map((mode) => (
+        <ModeButton key={mode.id} mode={mode} width={buttonWidth} />
+      ))}
       <Button
         onClick={() => {
           playAboutButtonSound();

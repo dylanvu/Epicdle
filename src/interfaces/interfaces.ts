@@ -17,7 +17,7 @@ export interface DailyAnswerDoc {
 
 export function isDailyAnswerDoc(v: unknown): v is DailyAnswerDoc {
   return (
-    typeof v === "object" && v !== null && typeof (v as any).song === "string"
+    typeof v === "object" && v !== null && "song" in v && typeof v.song === "string"
   );
 }
 
@@ -40,7 +40,7 @@ export type GameState =
  * @returns is a win state
  */
 export function isWinState(state: string): state is WinState {
-  return winStates.includes(state as WinState);
+  return winStates.some((winState) => winState === state);
 }
 
 export interface IVolumeObject {
@@ -72,8 +72,10 @@ export function isICheckAnswerResult(v: unknown): v is ICheckAnswerResult {
   return (
     typeof v === "object" &&
     v !== null &&
-    typeof (v as any).message === "string" &&
-    typeof (v as any).correct === "boolean"
+    "message" in v &&
+    typeof v.message === "string" &&
+    "correct" in v &&
+    typeof v.correct === "boolean"
   );
 }
 

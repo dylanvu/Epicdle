@@ -9,12 +9,6 @@ import type {
 } from "motion/react";
 import { Song } from "@/interfaces/interfaces";
 
-type AnimateFn = (
-  target: Element | string | any,
-  keyframes: any,
-  options?: { duration?: number; delay?: number; ease?: Easing | string }
-) => Promise<any> | void;
-
 type UseWaveAnimationParams = {
   scope: React.RefObject<HTMLElement | null>;
   animateWave: (

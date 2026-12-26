@@ -1,7 +1,7 @@
-import { FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE, INSTRUMENTAL_SEED_SALT } from "@/constants";
-import { getGame } from "@/app/api/common/getGame";
 import { NextRequest } from "next/server";
+import { MODES } from "@/config/modes";
+import { getGame } from "@/app/api/common/getGame";
 
 export async function GET(req: NextRequest) {
-  return await getGame(FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE, req, INSTRUMENTAL_SEED_SALT);
+  return await getGame(MODES.legend, req);
 }

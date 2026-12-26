@@ -6,7 +6,8 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import fs from "fs";
 import { createSnippetKey } from "../util";
 import { getYearMonthDay } from "@/util/time";
-import { Song } from "@/interfaces/interfaces";
+import { GameMode } from "@/config/modes";
+import { FIREBASE_STORAGE_BUCKET_NAME } from "@/constants";
 
 interface StepResult {
   success: boolean;
@@ -37,23 +38,19 @@ interface ExecutionLog {
 /**
  * Core reset logic function to be performed daily
  * @param req NextJS request, used to gatekeep the endpoint to be performed by the cron job onl
- * @param database_collection_name database name to write the answer to, and to also pull the audio file from the bucket
- * @param storage_bucket_name overall firebase bucket name to pull the audio file from, this should always be the same irregardless of the mode
- * @param song_list list of songs, mostly used as a count to pull the random index from
+ * @param mode the mode to reset: its collection, song list and seed salt
  * @param debug_tomorrow optional date to override for debug mode
- * @param seedSalt optional string to add to the seed to make it more random, used to distinguish normal mode vs other modes
  * @param triggeredBy indicates what triggered this reset (cron, manual, or recovery)
  * @returns
  */
 export async function performReset(
   req: NextRequest,
-  database_collection_name: string,
-  storage_bucket_name: string,
-  song_list: Song[],
+  mode: GameMode,
   debug_tomorrow: Date | null = null,
-  seedSalt: string = "",
   triggeredBy: "cron" | "manual" | "recovery" = "cron"
 ) {
+  const { collection: database_collection_name, songs: song_list, seedSalt } = mode;
+  const storage_bucket_name = FIREBASE_STORAGE_BUCKET_NAME;
   const executionStartTime = Date.now();
   const executionTimestamp = new Date();
   
@@ -299,37 +296,6 @@ export async function performReset(
     );
   }
 
-  // Step 4: Increment game stats (only for non-debug resets)
-  if (!debug_tomorrow) {
-    try {
-      const gameStatsDocRef = firestore
-        .collection(database_collection_name)
-        .doc("game-stats");
-
-      let gameStatsDocData = (await gameStatsDocRef.get()).data();
-
-      if (!gameStatsDocData) {
-        gameStatsDocData = {
-          lifetime_day_count: 0,
-        };
-      }
-
-      gameStatsDocData["lifetime_day_count"]++;
-      await gameStatsDocRef.set(gameStatsDocData);
-
-      console.log(
-        "Successfully incremented the totalDaysAlive in the game-stats document to be",
-        gameStatsDocData.lifetime_day_count
-      );
-    } catch (error) {
-      console.error("Failed to increment game stats (non-critical):", error);
-    }
-  } else {
-    console.log(
-      "[DEBUG] Skipping incrementing the totalDaysAlive in the game-stats document"
-    );
-  }
-
   // Mark execution as successful
   executionLog.status = "success";
   executionLog.totalDurationMs = Date.now() - executionStartTime;
@@ -338,7 +304,7 @@ export async function performReset(
   return NextResponse.json(
     {
       message: updateMessage,
-      executionId: executionTimestamp.toISOString(),
+      executionId: getExecutionId(executionLog),
     },
     { status: 200 }
   );
@@ -350,12 +316,17 @@ export async function performReset(
   // https://firebase.google.com/docs/firestore/ttl
 }
 
+/** Includes the mode, since every mode's reset starts at the same millisecond */
+function getExecutionId(log: ExecutionLog): string {
+  return `${log.timestamp.toISOString()}-${log.mode}`;
+}
+
 /**
  * Log execution details to Firestore for monitoring and debugging
  */
 async function logExecution(log: ExecutionLog): Promise<void> {
   try {
-    const executionId = log.timestamp.toISOString();
+    const executionId = getExecutionId(log);
     await firestore
       .collection("cron-executions")
       .doc(executionId)

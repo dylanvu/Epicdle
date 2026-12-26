@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 // due to an issue with ffmpeg and spawn child processes, need to use a dynamic import
 import spawn from "cross-spawn";
@@ -24,8 +22,8 @@ function formatSecondsToMMSS(s: number): string {
 /** Resolve ffprobe-static at runtime and return path */
 function resolveFfprobeStatic(): string {
   try {
-    const probe: any = require("ffprobe-static");
-    const p = probe && (probe.path || probe);
+    const probe: unknown = require("ffprobe-static");
+    const p = typeof probe === "object" && probe !== null && "path" in probe ? probe.path : probe;
     if (typeof p === "string") return p;
     throw new Error("ffprobe-static resolved but path not found");
   } catch (err) {
@@ -129,7 +127,7 @@ export async function createAudioSnippet(
   const safeAudioFileName = audioFileNameForStorage.replace(/\s+/g, "_");
   const tempAudioFilePath = path.join(
     tmpDir,
-    `gcs-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
+    `gcs-${database_collection_name}-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
   );
 
   try {
@@ -199,43 +197,18 @@ export async function createAudioSnippet(
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
 
   // Detect ID3v2 tag and compute audioStartOffset (preserve tag in output)
-  const id3v2 = mp3Parser.readId3v2Tag(view, 0) as any; // may be null
+  const id3v2 = mp3Parser.readId3v2Tag(view, 0); // may be null
   const audioStartOffset = id3v2
     ? id3v2._section.offset + id3v2._section.byteLength
     : 0;
   console.log("audioStartOffset (ID3v2 end):", audioStartOffset);
-
-  // Helper to compute frame duration (seconds)
-  const computeFrameDuration = (frame: any): number => {
-    try {
-      const sampleLen = frame?._section?.sampleLength;
-      const samplingRate = frame?.header?.samplingRate;
-      if (sampleLen && samplingRate) {
-        return sampleLen / samplingRate;
-      }
-      // fallback: infer samples per frame from MPEG version/layer
-      const hdr = frame?.header || {};
-      let samplesPerFrame = 1152;
-      if (
-        hdr.version === 2 ||
-        hdr.version === "2" ||
-        hdr.version === "MPEG Version 2"
-      ) {
-        samplesPerFrame = 576;
-      }
-      const sr = hdr.samplingRate || 44100;
-      return samplesPerFrame / sr;
-    } catch {
-      return 0;
-    }
-  };
 
   // === Robustly locate the first valid MP3 frame after audioStartOffset ===
   let firstFrameOffset: number | null = null;
 
   // 1) strict attempt (validates next frame)
   try {
-    const f1 = mp3Parser.readFrame(view, audioStartOffset, true) as any;
+    const f1 = mp3Parser.readFrame(view, audioStartOffset, true);
     if (f1 && f1._section && typeof f1._section.offset === "number") {
       firstFrameOffset = f1._section.offset;
       console.log("Found first frame (strict) at", firstFrameOffset);
@@ -248,7 +221,7 @@ export async function createAudioSnippet(
   // 2) permissive attempt at same offset
   if (firstFrameOffset === null) {
     try {
-      const f2 = mp3Parser.readFrame(view, audioStartOffset, false) as any;
+      const f2 = mp3Parser.readFrame(view, audioStartOffset, false);
       if (f2 && f2._section && typeof f2._section.offset === "number") {
         firstFrameOffset = f2._section.offset;
         console.log("Found first frame (permissive) at", firstFrameOffset);
@@ -269,7 +242,7 @@ export async function createAudioSnippet(
       // check possible sync: 0xFF followed by 0xE0..0xFF (mask top 3 bits)
       if (buf[i] === 0xff && (buf[i + 1] & 0xe0) === 0xe0) {
         try {
-          const f = mp3Parser.readFrame(view, i, false) as any;
+          const f = mp3Parser.readFrame(view, i, false);
           if (f && f._section && typeof f._section.offset === "number") {
             firstFrameOffset = f._section.offset;
             console.log(
@@ -305,9 +278,9 @@ export async function createAudioSnippet(
     let offset = firstFrameOffset;
     let accumulated = 0;
     while (offset < buf.length) {
-      const frame = mp3Parser.readFrame(view, offset, false) as any;
+      const frame = mp3Parser.readFrame(view, offset, false);
       if (!frame) break;
-      const dur = computeFrameDuration(frame);
+      const dur = computeFrameDurationFromMp3Frame(frame);
       if (accumulated + dur > startSeconds) {
         sliceStartByte = frame._section.offset;
         actualStartSeconds = accumulated;
@@ -328,12 +301,12 @@ export async function createAudioSnippet(
     let offset = sliceStartByte;
     let accumulated = 0;
     while (offset < buf.length) {
-      const frame = mp3Parser.readFrame(view, offset, false) as any;
+      const frame = mp3Parser.readFrame(view, offset, false);
       if (!frame) {
         sliceEndByte = Math.min(buf.length, offset);
         break;
       }
-      const dur = computeFrameDuration(frame);
+      const dur = computeFrameDurationFromMp3Frame(frame);
       accumulated += dur;
       offset = frame._section.offset + frame._section.byteLength;
       if (accumulated >= snippetLength) {
@@ -386,7 +359,7 @@ export async function createAudioSnippet(
   // Write snippet to temp file (so existing code expecting a path keeps working)
   const snippetOutputPath = path.join(
     tmpDir,
-    `snippet-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
+    `snippet-${database_collection_name}-${Date.now()}-${safeAudioFileName}.${audioFileExtension}`
   );
 
   try {
@@ -437,8 +410,8 @@ async function getAudioDurationWithFfprobe(filePath: string): Promise<number> {
     );
 
     let output = "";
-    ff.stdout!.on("data", (chunk) => (output += chunk.toString()));
-    ff.stderr!.on("data", (c) =>
+    ff.stdout?.on("data", (chunk) => (output += chunk.toString()));
+    ff.stderr?.on("data", (c) =>
       console.error("ffprobe stderr:", c.toString())
     );
 

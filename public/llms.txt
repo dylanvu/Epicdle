@@ -1,0 +1,25 @@
+# Epicdle
+
+> Epicdle is a free, fan-made daily guessing game for Epic: The Musical. Each day you hear a short snippet of one song from the musical and try to name it in 6 guesses or fewer.
+
+Base URL: https://epicdle.com/
+
+How a game works:
+
+- Play the snippet. It starts at half a second, and each wrong guess reveals another half second, up to 3 seconds.
+- Search the song list, pick a song and submit it. You have 6 tries.
+- Every mode gets a new song each day at midnight Arizona time (07:00 UTC).
+- When you finish, you can share your result as a row of emoji with the day's game number.
+
+## Game modes
+
+- [Classic](/game): guess the song from the original recordings, vocals included
+- [Legend](/legend): the same game with instrumental versions, no vocals
+- [Legacy, Classic](/legacy/classic?date=2025-11-5): replay any past Classic day; change `date` (format YYYY-M-D) to any day from 2025-11-5 to yesterday
+- [Legacy, Legend](/legacy/legend?date=2026-1-9): replay any past Legend day, from 2026-1-9 to yesterday
+
+## About
+
+- [Home](/): main menu, the countdown to the next song, and the credits and disclaimer
+- [Contact](mailto:epicdle.game@gmail.com): problems, questions or suggestions
+- Credits: the music is by Jorge Rivera-Herrans and Winion Entertainment LLC. All rights to the original music, sound effects and album art belong to their respective owners.

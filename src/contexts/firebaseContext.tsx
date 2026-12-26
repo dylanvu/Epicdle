@@ -51,7 +51,7 @@ export function useFirebaseAnalytics() {
    * @param eventName Firebase Analytics event name
    * @param params Optional event parameters
    */
-  function logEvent(eventName: string, params?: Record<string, any>) {
+  function logEvent(eventName: string, params?: Record<string, unknown>) {
     if (analyticsRef && analyticsRef.current) {
       const legacyDate = pathname.startsWith("/legacy") ? getLegacyDateParam() : null;
       firebaseLogEvent(analyticsRef.current, eventName, {

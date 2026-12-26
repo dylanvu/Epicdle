@@ -3,7 +3,8 @@ import { GetObjectCommand, PutObjectCommand, S3ServiceException } from "@aws-sdk
 import { createSnippetKey } from "./util";
 import { getNextResetTime, getYearMonthDay } from "@/util/time";
 import { NextRequest } from "next/server";
-import { FIREBASE_STORAGE_BUCKET_NAME, SONG_LIST } from "@/constants";
+import { FIREBASE_STORAGE_BUCKET_NAME } from "@/constants";
+import { GameMode } from "@/config/modes";
 import { createAudioSnippet } from "./reset/util";
 import { firestore } from "@/app/api/firebase";
 import fs from "fs";
@@ -11,21 +12,15 @@ import { LEGACY_DATE_REJECTED_MESSAGE, parseLegacyDate } from "./legacyDate";
 
 /**
  * retrieve the daily song snippet from the storage
- * @param database_collection_name - Firestore collection / R2 bucket name
  * @param req - NextJS request to extract date query param
- * @param seedSalt - Optional seed salt to differentiate song selection (e.g., "-instrumental")
- * @returns
  */
-export async function getGame(
-  database_collection_name: string,
-  req: NextRequest,
-  seedSalt: string = ""
-) {
+export async function getGame(mode: GameMode, req: NextRequest) {
+  const { collection: database_collection_name, seedSalt, songs } = mode;
   const dateParam = req.nextUrl.searchParams.get("date");
   const today = new Date();
   let targetDate = today;
   if (dateParam) {
-    const legacyDate = parseLegacyDate(dateParam, database_collection_name);
+    const legacyDate = parseLegacyDate(dateParam, mode);
     if (!legacyDate) {
       return new Response(LEGACY_DATE_REJECTED_MESSAGE, { status: 403 });
     }
@@ -73,7 +68,7 @@ export async function getGame(
     ].join(", ");
 
     // Cloudflare R2 returns a ReadableStream
-    const stream = Body as ReadableStream;
+    const stream = Body.transformToWebStream();
 
     return new Response(stream, {
       status: 200,
@@ -104,7 +99,7 @@ export async function getGame(
                 "mp3",
                 database_collection_name,
                 FIREBASE_STORAGE_BUCKET_NAME,
-                SONG_LIST,
+                songs,
                 seedSalt
               );
 

@@ -1,5 +1,5 @@
 // Utility functions for computing available legacy game dates
-import { CLASSIC_MODE_START_DATE, LEGEND_MODE_START_DATE } from "@/constants";
+import { ModeId, MODES } from "@/config/modes";
 import { getGameDate } from "@/util/time";
 
 export interface DateEntry {
@@ -21,10 +21,6 @@ export interface LegacyCalendarData {
   years: YearData[];
 }
 
-const MODE_START_DATES = {
-  classic: CLASSIC_MODE_START_DATE,
-  legend: LEGEND_MODE_START_DATE,
-};
 
 const MONTH_ABBREVIATIONS = [
   "Jan.", "Feb.", "Mar.", "Apr.", "May", "Jun.",
@@ -75,8 +71,8 @@ function formatDateKey(date: Date): string {
  * Returns dates grouped by year and month, in descending order
  * Excludes the current game date (playable via main menu)
  */
-export function getAvailableLegacyDates(mode: "classic" | "legend"): LegacyCalendarData {
-  const startDate = MODE_START_DATES[mode];
+export function getAvailableLegacyDates(mode: ModeId): LegacyCalendarData {
+  const startDate = MODES[mode].startDate;
   const currentGameDate = getGameDate();
   
   // Calculate the last legacy date (one day before current game date)
@@ -104,30 +100,31 @@ export function getAvailableLegacyDates(mode: "classic" | "legend"): LegacyCalen
     const year = date.getUTCFullYear();
     const month = date.getUTCMonth();
     
-    if (!yearMap.has(year)) {
-      yearMap.set(year, new Map());
+    let monthMap = yearMap.get(year);
+    if (!monthMap) {
+      monthMap = new Map();
+      yearMap.set(year, monthMap);
     }
-    const monthMap = yearMap.get(year)!;
-    
-    if (!monthMap.has(month)) {
-      monthMap.set(month, []);
+
+    let monthDates = monthMap.get(month);
+    if (!monthDates) {
+      monthDates = [];
+      monthMap.set(month, monthDates);
     }
-    monthMap.get(month)!.push(date);
+    monthDates.push(date);
   }
   
   // Convert to output format, sorted descending
   const years: YearData[] = [];
-  const sortedYears = Array.from(yearMap.keys()).sort((a, b) => b - a);
+  const sortedYears = Array.from(yearMap.entries()).sort(([a], [b]) => b - a);
   
-  for (const year of sortedYears) {
-    const monthMap = yearMap.get(year)!;
+  for (const [year, monthMap] of sortedYears) {
     const months: MonthData[] = [];
     
     // Sort months descending (December first)
-    const sortedMonths = Array.from(monthMap.keys()).sort((a, b) => b - a);
+    const sortedMonths = Array.from(monthMap.entries()).sort(([a], [b]) => b - a);
     
-    for (const monthIndex of sortedMonths) {
-      const dates = monthMap.get(monthIndex)!;
+    for (const [monthIndex, dates] of sortedMonths) {
       
       // Sort dates descending and format
       const sortedDates = dates
@@ -152,7 +149,7 @@ export function getAvailableLegacyDates(mode: "classic" | "legend"): LegacyCalen
 /**
  * Check if there are any legacy dates available for a mode
  */
-export function hasLegacyDates(mode: "classic" | "legend"): boolean {
+export function hasLegacyDates(mode: ModeId): boolean {
   const data = getAvailableLegacyDates(mode);
   return data.years.length > 0 && data.years.some(y => y.months.length > 0);
 }
