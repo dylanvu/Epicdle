@@ -1,7 +1,8 @@
 import { ICheckAnswerResult, IGetAnswerResult } from "@/interfaces/interfaces";
-import { getDailyKey } from "@/util/time";
+import { getDailyKey, getYearMonthDay } from "@/util/time";
 import { NextRequest, NextResponse } from "next/server";
 import { firestore } from "@/app/api/firebase";
+import { LEGACY_DATE_REJECTED_MESSAGE, parseLegacyDate } from "../legacyDate";
 
 async function getGameAnswerDataFromDatabase(database_collection_name: string, answerKey: string) {
   console.log("Getting answer for ", answerKey);
@@ -21,9 +22,15 @@ export async function getGameAnswer(
   req: NextRequest,
   database_collection_name: string
 ): Promise<NextResponse<IGetAnswerResult>> {
-  // Support optional date query parameter for replay mode
   const dateParam = req.nextUrl.searchParams.get("date");
-  const answerKey = dateParam || getDailyKey(new Date());
+  const legacyDate = dateParam && parseLegacyDate(dateParam, database_collection_name);
+  if (dateParam && !legacyDate) {
+    return NextResponse.json(
+      { message: LEGACY_DATE_REJECTED_MESSAGE, song: "", correct: false, startTimeStamp: "", endTimeStamp: "" },
+      { status: 403 }
+    );
+  }
+  const answerKey = legacyDate ? getYearMonthDay(legacyDate) : getDailyKey(new Date());
   console.log("Fetching answer from the database for date:", answerKey);
   const answerDocData = await getGameAnswerDataFromDatabase(database_collection_name, answerKey)
 
@@ -78,8 +85,14 @@ export async function checkGameAnswer(
     );
   }
 
-  // Support optional date in request body for replay mode
-  const answerKey = reqJSON.date || getDailyKey(new Date());
+  const legacyDate = reqJSON.date && parseLegacyDate(reqJSON.date, database_collection_name);
+  if (reqJSON.date && !legacyDate) {
+    return NextResponse.json(
+      { message: LEGACY_DATE_REJECTED_MESSAGE, correct: false, startTimeStamp: "", endTimeStamp: "" },
+      { status: 403 }
+    );
+  }
+  const answerKey = legacyDate ? getYearMonthDay(legacyDate) : getDailyKey(new Date());
   console.log("Fetching answer from the database for date:", answerKey);
   const answerDocData = await getGameAnswerDataFromDatabase(database_collection_name, answerKey)
 

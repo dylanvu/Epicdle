@@ -23,6 +23,7 @@ import AudioSlider from "@/components/AudioSlider/AudioSlider";
 
 import {
   INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
+  LEGACY_ANNOUNCEMENT_END_DATE,
   MAX_GUESSES,
   ValidAPIBaseEndpoint,
 } from "@/constants";
@@ -139,8 +140,10 @@ export default function Game({
       // No gradient (neither flag is set)
       body.classList.remove("gradient-active");
       root.style.removeProperty("--overlay-gradient");
-      // advertise legend mode
-      createInformationalNotification("Legend mode is out! Go to the main menu and check it out!", "Great news!")
+    }
+
+    if (!isLegacyMode && new Date() < LEGACY_ANNOUNCEMENT_END_DATE) {
+      createInformationalNotification("Legacy mode is out! Go to the main menu to replay past Epicdles!", "Great news!")
     }
 
     // load volume from localStorage
@@ -474,6 +477,7 @@ export default function Game({
               guesses={guesses}
               YouTubeVideo={YouTubeVideo}
               base_endpoint={base_endpoint}
+              isLegacyMode={isLegacyMode}
             />
 
             <motion.div

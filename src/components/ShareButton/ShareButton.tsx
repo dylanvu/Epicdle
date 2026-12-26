@@ -1,8 +1,10 @@
 "use client";
 import { useButtonSound } from "@/hooks/audio/useButtonSound";
 import {
+  CLASSIC_MODE_START_DATE,
   GAME_URL,
   INSTRUMENTAL_GAME_API_BASE_ENDPOINT,
+  LEGEND_MODE_START_DATE,
   MAX_GUESSES,
   ValidAPIBaseEndpoint,
 } from "@/constants";
@@ -10,9 +12,10 @@ import { PRIMARY_COLOR } from "@/config/theme";
 import { Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconShare, IconCopy } from "@tabler/icons-react";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode } from "react";
 import { Song } from "@/interfaces/interfaces";
-import { getLifetimeGameDay } from "@/app/services/gameService";
+import { getLegacyDateParam } from "@/app/services/gameService";
+import { getGameNumber } from "@/util/time";
 
 import { useFirebaseAnalytics } from "@/contexts/firebaseContext";
 
@@ -43,18 +46,14 @@ export default function ShareButton({
   guesses,
   win,
   base_endpoint,
+  isLegacyMode,
 }: {
   guesses: Song[];
   win: boolean;
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacyMode: boolean;
 }) {
-  useEffect(() => {
-    getLifetimeGameDay(base_endpoint).then(setLifetimeGameDay);
-  }, []);
-
   const { logEvent } = useFirebaseAnalytics();
-
-  const [lifetimeGameDay, setLifetimeGameDay] = useState(0);
 
   const playButtonSound = useButtonSound();
 
@@ -63,6 +62,11 @@ export default function ShareButton({
   if (base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT) {
     isLegendary = true;
   }
+
+  const gameNumber = getGameNumber(
+    isLegendary ? LEGEND_MODE_START_DATE : CLASSIC_MODE_START_DATE,
+    isLegacyMode ? getLegacyDateParam() : null
+  );
 
   const guessEmoji = "🎵";
   const winEmoji = "🏆";
@@ -87,7 +91,7 @@ export default function ShareButton({
 
   const shareText = `Epicdle ${
     isLegendary ? "Legend Mode" : ""
-  } #${lifetimeGameDay} ${guessCount}/${MAX_GUESSES}
+  } #${gameNumber} ${guessCount}/${MAX_GUESSES}
 ${guessesString}
 ${GAME_URL}`;
 

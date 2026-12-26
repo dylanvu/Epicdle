@@ -5,7 +5,7 @@ import { getNextResetTime } from "@/util/time";
 /**
  * Helper to get the date parameter from browser URL for legacy mode
  */
-function getLegacyDateParam(): string | null {
+export function getLegacyDateParam(): string | null {
   if (typeof window === 'undefined') return null;
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get('date');
@@ -125,26 +125,6 @@ export async function getDailySnippet(
   const blob = await response.blob();
 
   return blob;
-}
-
-export async function getLifetimeGameDay(
-  base_endpoint: ValidAPIBaseEndpoint
-): Promise<number> {
-  const response = await fetch(`${base_endpoint}/lifetime-game-day`, {
-    method: "GET",
-  });
-
-  if (!response.ok) {
-    let errorMessage = await response.text();
-    if (response.status === 429) {
-      errorMessage = "Too many attempts, try again in a minute.";
-    }
-    throw new HttpError(errorMessage, response.status);
-  }
-
-  const data = await response.json();
-
-  return data.days;
 }
 
 export async function getGifAsset(endpoint: string): Promise<Blob> {

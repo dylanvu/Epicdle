@@ -1,22 +1,13 @@
 import { S3 } from "@/app/api/cloudflare";
 import { GetObjectCommand, PutObjectCommand, S3ServiceException } from "@aws-sdk/client-s3";
 import { createSnippetKey } from "./util";
-import { getNextResetTime, getYearMonthDay, getGameDate } from "@/util/time";
+import { getNextResetTime, getYearMonthDay } from "@/util/time";
 import { NextRequest } from "next/server";
 import { FIREBASE_STORAGE_BUCKET_NAME, SONG_LIST } from "@/constants";
 import { createAudioSnippet } from "./reset/util";
 import { firestore } from "@/app/api/firebase";
 import fs from "fs";
-
-/**
- * Parse a date string in format "YYYY-M-D" to a Date object
- * Sets hour to noon UTC (12:00) to avoid getDailyKey's reset-hour adjustment
- * (which subtracts a day if hour < RESET_HOUR_UTC)
- */
-function parseDate(dateStr: string): Date {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
-}
+import { LEGACY_DATE_REJECTED_MESSAGE, parseLegacyDate } from "./legacyDate";
 
 /**
  * retrieve the daily song snippet from the storage
@@ -31,26 +22,17 @@ export async function getGame(
   seedSalt: string = ""
 ) {
   const dateParam = req.nextUrl.searchParams.get("date");
-  // If date provided, parse it; otherwise use today
   const today = new Date();
-  const targetDate = dateParam ? parseDate(dateParam) : today;
-
-  // Guardrail: prevent requesting future dates (no pregeneration)
+  let targetDate = today;
   if (dateParam) {
-    const currentGameDate = getGameDate(); // today's game date accounting for reset hour
-    // Compare dates - targetDate is at noon UTC, currentGameDate is at midnight UTC
-    // So we compare year-month-day only
-    const targetDateOnly = new Date(Date.UTC(targetDate.getUTCFullYear(), targetDate.getUTCMonth(), targetDate.getUTCDate()));
-    const currentDateOnly = new Date(Date.UTC(currentGameDate.getUTCFullYear(), currentGameDate.getUTCMonth(), currentGameDate.getUTCDate()));
-    
-    if (targetDateOnly.getTime() >= currentDateOnly.getTime()) {
-      console.log(`Blocked current/future date request: ${dateParam} (current game date: ${getYearMonthDay(currentGameDate)})`);
-      return new Response("Nice try! Legacy mode can't access today's game or future dates. But if this is unexpected behavior, please reach out!", { status: 403 });
+    const legacyDate = parseLegacyDate(dateParam, database_collection_name);
+    if (!legacyDate) {
+      return new Response(LEGACY_DATE_REJECTED_MESSAGE, { status: 403 });
     }
+    targetDate = legacyDate;
   }
 
   try {
-
     console.log("Target date is ", targetDate);
     const snippetFileKey = createSnippetKey(targetDate);
 
