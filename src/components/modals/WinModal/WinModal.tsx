@@ -65,12 +65,14 @@ export default function WinModal({
   guesses,
   YouTubeVideo,
   base_endpoint,
+  isLegacyMode,
 }: {
   openState: boolean;
   modalHandler: UseDisclosureHandlers;
   guesses: Song[];
   YouTubeVideo: IYouTubeVideo | null;
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacyMode: boolean;
 }) {
   const playButtonSound = useButtonSound();
   let songTime: number | null = null;
@@ -124,7 +126,7 @@ export default function WinModal({
         )}
       </SongLyrics>
       <Text mt="lg" mb="lg">
-        You guessed today's song!
+        You guessed {isLegacyMode ? "this day's" : "today's"} song!
       </Text>
       {songTime && YouTubeVideo && (
         <div style={{ aspectRatio: "1 / 1", width: "100%" }}>
@@ -137,8 +139,8 @@ export default function WinModal({
           />
         </div>
       )}
-      <ModalThanks />
-      <ShareButton guesses={guesses} win={true} base_endpoint={base_endpoint} />
+      <ModalThanks isLegacyMode={isLegacyMode} />
+      <ShareButton guesses={guesses} win={true} base_endpoint={base_endpoint} isLegacyMode={isLegacyMode} />
       <Button
         onClick={() => {
           modalHandler.close();

@@ -1,7 +1,8 @@
 import { ICheckAnswerResult, IGetAnswerResult } from "@/interfaces/interfaces";
-import { getDailyKey } from "@/util/time";
+import { getDailyKey, getYearMonthDay } from "@/util/time";
 import { NextRequest, NextResponse } from "next/server";
 import { firestore } from "@/app/api/firebase";
+import { LEGACY_DATE_REJECTED_MESSAGE, parseLegacyDate } from "../legacyDate";
 
 async function getGameAnswerDataFromDatabase(database_collection_name: string, answerKey: string) {
   console.log("Getting answer for ", answerKey);
@@ -21,10 +22,16 @@ export async function getGameAnswer(
   req: NextRequest,
   database_collection_name: string
 ): Promise<NextResponse<IGetAnswerResult>> {
-  console.log("Fetching today's answer from the database");
-  const now = new Date();
-  console.log("Today is ", now);
-  const answerKey = getDailyKey(now);
+  const dateParam = req.nextUrl.searchParams.get("date");
+  const legacyDate = dateParam && parseLegacyDate(dateParam, database_collection_name);
+  if (dateParam && !legacyDate) {
+    return NextResponse.json(
+      { message: LEGACY_DATE_REJECTED_MESSAGE, song: "", correct: false, startTimeStamp: "", endTimeStamp: "" },
+      { status: 403 }
+    );
+  }
+  const answerKey = legacyDate ? getYearMonthDay(legacyDate) : getDailyKey(new Date());
+  console.log("Fetching answer from the database for date:", answerKey);
   const answerDocData = await getGameAnswerDataFromDatabase(database_collection_name, answerKey)
 
   // if the answer is not in the database, return an error
@@ -78,10 +85,15 @@ export async function checkGameAnswer(
     );
   }
 
-  console.log("Fetching today's answer from the database");
-  const now = new Date();
-  console.log("Today is ", now);
-  const answerKey = getDailyKey(now);
+  const legacyDate = reqJSON.date && parseLegacyDate(reqJSON.date, database_collection_name);
+  if (reqJSON.date && !legacyDate) {
+    return NextResponse.json(
+      { message: LEGACY_DATE_REJECTED_MESSAGE, correct: false, startTimeStamp: "", endTimeStamp: "" },
+      { status: 403 }
+    );
+  }
+  const answerKey = legacyDate ? getYearMonthDay(legacyDate) : getDailyKey(new Date());
+  console.log("Fetching answer from the database for date:", answerKey);
   const answerDocData = await getGameAnswerDataFromDatabase(database_collection_name, answerKey)
 
   // if the answer is not in the database, return an error

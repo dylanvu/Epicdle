@@ -3,6 +3,7 @@ import {
   FIREBASE_DATABASE_COLLECTION_NAME,
   FIREBASE_DATABASE_COLLECTION_NAME_INSTRUMENTAL_MODE,
   FIREBASE_STORAGE_BUCKET_NAME,
+  INSTRUMENTAL_SEED_SALT,
   SONG_LIST,
 } from "@/constants";
 import { performReset } from "@/app/api/common/reset/resetAPI";
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     FIREBASE_STORAGE_BUCKET_NAME,
     SONG_LIST,
     debug_tomorrow,
-    "-instrumental"
+    INSTRUMENTAL_SEED_SALT
   );
 
   // analyze the two results and return a combined response

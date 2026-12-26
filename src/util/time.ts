@@ -110,3 +110,17 @@ export function getDailyKey(now = new Date()) {
   console.log("Daily key is ", dailyKey);
   return dailyKey;
 }
+
+/**
+ * The game's day number (#N in the share text). Day 1 is the mode's start date.
+ * @param dateKey a legacy date like "2026-1-9", or nothing for today's game
+ */
+export function getGameNumber(startDate: Date, dateKey?: string | null): number {
+  let gameDate = getGameDate();
+  if (dateKey) {
+    const [year, month, day] = dateKey.split("-").map(Number);
+    gameDate = new Date(Date.UTC(year, month - 1, day));
+  }
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  return Math.round((gameDate.getTime() - startDate.getTime()) / oneDayMs) + 1;
+}

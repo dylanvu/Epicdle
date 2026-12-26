@@ -29,6 +29,7 @@ export default function GameModals({
   guesses,
   YouTubeVideo,
   base_endpoint,
+  isLegacyMode,
 }: {
   openedHelp: boolean;
   helpHandler: UseDisclosureHandlers;
@@ -44,6 +45,7 @@ export default function GameModals({
   guesses: Song[];
   YouTubeVideo: IYouTubeVideo | null;
   base_endpoint: ValidAPIBaseEndpoint;
+  isLegacyMode: boolean;
 }) {
   const isInstrumentalMode =
     base_endpoint === INSTRUMENTAL_GAME_API_BASE_ENDPOINT;
@@ -66,12 +68,14 @@ export default function GameModals({
         guesses={guesses}
         YouTubeVideo={YouTubeVideo}
         base_endpoint={base_endpoint}
+        isLegacyMode={isLegacyMode}
       />
       <LoseModal
         openState={openedLoseModal}
         modalHandler={loseModalHandler}
         guesses={guesses}
         base_endpoint={base_endpoint}
+        isLegacyMode={isLegacyMode}
       />
       <DisclaimerModal
         openState={openedDisclaimerModal}
