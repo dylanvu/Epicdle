@@ -1,0 +1,20 @@
+name: Main Source Branch
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  only-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only staging can merge into main
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "staging" ] || [ "$HEAD_REPO" != "$THIS_REPO" ]; then
+            echo "PRs into main must come from this repo's staging branch (got $HEAD_REPO:$HEAD_REF)"
+            exit 1
+          fi
